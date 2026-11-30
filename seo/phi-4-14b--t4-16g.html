@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>在 NVIDIA T4 上运行 Phi-4 (14B)：显存占用、tokens/s 速度与最低云端租用价 | GPU Radar</title>
+  <meta name="description" content="实测与 config.json 精确计算：Phi-4 (14B) 在 NVIDIA T4 (16GB) 上 Q4_K_M 需 10.69GB 显存（建议 1× 卡），单并发 26.51 tok/s，云端底价 $0.14/h。" />
+  <link rel="canonical" href="https://hhhhh3478.github.io/gpu-radar/seo/phi-4-14b--t4-16g.html" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "headline": "在 NVIDIA T4 上运行 Phi-4 (14B)：显存占用、tokens/s 速度与最低云端租用价 | GPU Radar", "description": "实测与 config.json 精确计算：Phi-4 (14B) 在 NVIDIA T4 (16GB) 上 Q4_K_M 需 10.69GB 显存（建议 1× 卡），单并发 26.51 tok/s，云端底价 $0.14/h。", "dateModified": "2026-11-29", "mainEntityOfPage": "https://hhhhh3478.github.io/gpu-radar/seo/phi-4-14b--t4-16g.html", "author": {"@type": "Organization", "name": "GPU Radar"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "一张 NVIDIA T4 (16GB) 能跑 Phi-4 (14B) 吗？", "acceptedAnswer": {"@type": "Answer", "text": "在 Q4_K_M 精度下总显存需求为 10.69 GB，单张 NVIDIA T4 可直接运行。"}}, {"@type": "Question", "name": "在 NVIDIA T4 上跑 Phi-4 (14B) 速度和每小时价格是多少？", "acceptedAnswer": {"@type": "Answer", "text": "单并发生成速度约 26.51 tokens/s，vLLM 批处理约 180.24 tokens/s；当前云端 1× NVIDIA T4 最低时薪约 $0.14/h（约 ¥0.93/h）。"}}]}]}</script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-top">
+      <a href="../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">GR</span>
+        <div>
+          <span class="brand-name">GPU Radar <span class="badge badge-neutral">v3.0</span></span>
+          <span class="brand-tagline">← 返回主交互计算器与实时比价面板</span>
+        </div>
+      </a>
+      <div class="header-actions">
+        <a href="./index.html" class="btn-action btn-secondary btn-sm">300+ 选卡目录</a>
+        <a href="../index.html#vram" class="btn-action btn-secondary btn-sm">显存计算器</a>
+        <a href="../index.html#tco" class="btn-action btn-primary btn-sm">三方算账器 →</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-top:18px; padding-bottom:36px;">
+    <nav class="section-sub" style="margin-bottom:10px;">
+      <a href="../index.html" style="color:var(--steel-blue);text-decoration:none;">首页</a> /
+      <a href="./index.html" style="color:var(--steel-blue);text-decoration:none;">模型×显卡专题库</a> /
+      <span>Phi-4 (14B) × NVIDIA T4</span>
+    </nav>
+
+    <section class="surface-box">
+      <div class="section-header" style="margin-bottom:8px;">
+        <div>
+          <h1 style="font-size:clamp(20px,2.4vw,26px);line-height:1.3;margin-bottom:6px;">
+            在 NVIDIA T4 (16GB) 上运行 Phi-4 (14B)：显存、速度与租用底价
+          </h1>
+          <p class="section-sub">
+            Run Phi-4 (14B) on NVIDIA T4 · HF 仓库：<a href="https://huggingface.co/microsoft/phi-4" target="_blank" rel="noopener" style="color:var(--steel-blue);">microsoft/phi-4</a> · 快照更新：<span class="mono">2026-11-29</span>
+          </p>
+        </div>
+        <span class="badge badge-live">单卡可运行 · 1× NVIDIA T4</span>
+      </div>
+
+      <div class="verdict-banner" style="margin-top:12px;">
+        <div>在默认推荐精度（<strong>Q4_K_M</strong>）下，<strong>Phi-4 (14B)</strong> 总显存需求为 <strong>10.69 GB</strong>，单张 <strong>NVIDIA T4 (16GB)</strong> 即可直接装下（剩余约 5.3 GB 冗余缓冲），实测/估算单并发速度 <strong>26.51 tok/s</strong>，vLLM 高并发吞吐可达 <strong>180.24 tok/s</strong>。</div>
+        <div class="section-sub" style="margin-top:4px;">At Q4_K_M, Phi-4 (14B) requires 10.69 GB VRAM and fits on a single 1× NVIDIA T4 (16 GB) at ~26.51 tok/s single-user (180.24 tok/s batched).</div>
+      </div>
+
+      <div class="tco-kpi-strip" style="margin-top:14px;">
+        <div class="stat-tile">
+          <span class="stat-tile-label">推荐配置最低总显存 (Q4_K_M)</span>
+          <span class="stat-tile-val">10.69 GB</span>
+          <span class="stat-tile-sub">1× NVIDIA T4 共 16 GB</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-tile-label">单并发生成速度 (Decode)</span>
+          <span class="stat-tile-val">26.51 tok/s</span>
+          <span class="stat-tile-sub">vLLM 高并发吞吐：180.24 tok/s</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-tile-label">海外云底价 (1× 卡合计)</span>
+          <span class="stat-tile-val">$0.14 /h</span>
+          <span class="stat-tile-sub">约 ¥0.93/h · 显存带宽 320 GB/s</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-tile-label">满载每百万 Token 成本</span>
+          <span class="stat-tile-val">$0.152</span>
+          <span class="stat-tile-sub">对照 API (硅基流动 SiliconFlow (Qwen3-32B / QwQ))：$0.279/1M</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Exact VRAM Breakdown -->
+    <section class="surface-box">
+      <div class="section-header">
+        <div>
+          <h2>1. 兼容性与精确显存拆解（基于真实 config.json）</h2>
+          <p class="section-sub">模型架构参数：<span class="mono">GQA/DiT: layers=40, kv_heads=10, head_dim=128</span> · 默认上下文 <span class="mono">8192</span> tokens · Batch=1</p>
+        </div>
+        <a href="../index.html#vram" class="btn-action btn-secondary btn-sm">自定义上下文 / Batch 测算 →</a>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>精度 / 任务模式</th>
+              <th>模型权重显存</th>
+              <th>KV Cache / 激活</th>
+              <th>CUDA &amp; 通信开销</th>
+              <th>合计所需显存</th>
+              <th>NVIDIA T4 (16GB) 适配结论</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>FP16 / BF16 全精度</strong></td>
+              <td class="mono">29.32 GB</td>
+              <td class="mono">1.56 GB</td>
+              <td class="mono">4.03 GB</td>
+              <td class="mono"><strong>34.91 GB</strong></td>
+              <td><span class="badge badge-warn">需 4× NVIDIA T4</span></td>
+            </tr><tr>
+              <td><strong>FP8 / Q8_0 近无损</strong></td>
+              <td class="mono">15.39 GB</td>
+              <td class="mono">1.56 GB</td>
+              <td class="mono">2.39 GB</td>
+              <td class="mono"><strong>19.35 GB</strong></td>
+              <td><span class="badge badge-warn">需 2× NVIDIA T4</span></td>
+            </tr><tr>
+              <td><strong>Q4_K_M / AWQ 4-bit</strong> <span class="badge badge-catalog">推荐默认</span></td>
+              <td class="mono">8.21 GB</td>
+              <td class="mono">1.56 GB</td>
+              <td class="mono">0.92 GB</td>
+              <td class="mono"><strong>10.69 GB</strong></td>
+              <td><span class="badge badge-live">1× 单卡可跑</span></td>
+            </tr><tr>
+              <td><strong>QLoRA 微调训练</strong></td>
+              <td class="mono">8.21 GB</td>
+              <td class="mono">1.56 GB</td>
+              <td class="mono">3.91 GB</td>
+              <td class="mono"><strong>13.68 GB</strong></td>
+              <td><span class="badge badge-live">1× 单卡可跑</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="section-sub" style="margin-top:10px;">
+        实测校验说明：微软 14.66B 高密度数学与逻辑推理模型，16GB T4 即可运行 Q4
+        （社区基准参考：unsloth/phi-4-GGUF (8.28 GiB) &amp; Intecca 12GB-16GB tier）
+      </p>
+    </section>
+
+    <!-- Section 2: Throughput & Token Economics -->
+    <section class="surface-box">
+      <div class="section-header">
+        <div>
+          <h2>2. 推理速度与每百万 Token 成本估算</h2>
+          <p class="section-sub">测算基准：Memory-Bandwidth &amp; Compute Roofline (calibrated on Koyeb/vLLM/llama.cpp)（按 70% 输入 + 30% 输出、8h/天运行折算）</p>
+        </div>
+        <a href="../index.html#tco" class="btn-action btn-secondary btn-sm">打开租卡 vs API vs 买卡完整对比 →</a>
+      </div>
+      <div class="tco-cards" style="margin:0;">
+        <div class="tco-card">
+          <h3><span>单并发 vs vLLM 批处理</span><span class="badge badge-catalog">bandwidth_compute_roofline</span></h3>
+          <div class="tco-metric-big">26.51 / 180.24 tok/s</div>
+          <div class="tco-sub-rows">
+            <div>硬件规格：NVIDIA T4 · Turing · GDDR6 ECC</div>
+            <div>单卡显存带宽：<span class="mono">320 GB/s</span> · FP16 <span class="mono">65.0 TFLOPS</span></div>
+            <div>估算备注：显存带宽 + Compute Roofline 物理学估算（已校准 Koyeb/vLLM 基准）</div>
+          </div>
+        </div>
+        <div class="tco-card winner">
+          <h3><span>租卡自建满载 Token 底价</span><span class="badge badge-live">私有部署</span></h3>
+          <div class="tco-metric-big">$0.152 / 1M Tokens</div>
+          <div class="tco-sub-rows">
+            <div>折合人民币：<span class="mono">¥1.01</span> / 百万 Token</div>
+            <div>混合有效吞吐：<span class="mono">256.3 tok/s</span> (含 Prefill)</div>
+            <div>1× 卡日均 8 小时电/租成本：<span class="mono">$1.12/天</span></div>
+          </div>
+        </div>
+        <div class="tco-card">
+          <h3><span>盈亏平衡点 vs 官方 API</span><span class="badge badge-neutral">决策临界线</span></h3>
+          <div class="tco-metric-big">401 万 / 天</div>
+          <div class="tco-sub-rows">
+            <div>对照 API：硅基流动 SiliconFlow (Qwen3-32B / QwQ)</div>
+            <div>API 加权均价：<span class="mono">$0.279</span> / 1M Tokens</div>
+            <div>结论：日均低于 401 万 Token 且无隐私要求时，直接调 API 更省钱；仅当 API 单价高于租卡满载底价且产能足够时，超过临界点才可能节省成本；inf 表示不存在有限盈亏平衡点。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Live Cloud GPU Pricing Table -->
+    <section class="surface-box">
+      <div class="section-header">
+        <div>
+          <h2>3. NVIDIA T4 实时云平台比价表（按需 / Spot / 国内对照）</h2>
+          <p class="section-sub">已按运行该模型所需的 <strong>1× NVIDIA T4</strong> 自动折算合计每小时费用（1 USD = 6.675 CNY）。</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>显卡配置</th>
+              <th>云平台与福利</th>
+              <th>计费模式 &amp; 核验来源</th>
+              <th>国内可用支付方式</th>
+              <th>1× 卡合计每小时</th>
+              <th>核验日期</th>
+              <th>直达租用</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="">
+              <td>
+                <div class="gpu-title">NVIDIA T4</div>
+                <div class="gpu-meta">16 GB 总显存 · 免费层动态分配 T4 16GB（受限额与 90 分钟空闲断开约束）</div>
+              </td>
+              <td>
+                <div><strong>Google Colab 免费版</strong></div>
+                <div class="gpu-meta" data-aff-bonus="colab"></div>
+              </td>
+              <td><span class="badge badge-live">免费额度</span> <span class="badge badge-catalog">官网核验目录</span></td>
+              <td><div class="payment-tags"><span class="badge badge-neutral">Free Google Account</span></div></td>
+              <td class="mono"><span class="price-primary">Free</span><span class="price-sub">免费</span></td>
+              <td class="mono" style="font-size:11.5px;">2026-11-29</td>
+              <td><a class="btn-action btn-primary btn-sm aff-link" data-provider="colab" data-ctx="seo_table" data-target="phi-4-14b--t4-16g" data-base-url="https://colab.research.google.com/signup" href="https://colab.research.google.com/signup" target="_blank" rel="noopener sponsored">直达租用 / 领赠金 →</a></td>
+            </tr><tr class="">
+              <td>
+                <div class="gpu-title">NVIDIA T4</div>
+                <div class="gpu-meta">16 GB 总显存 · 实时 API 按卡拉取 1 个节点（已过滤可信度 ≥96% 及异常低价）</div>
+              </td>
+              <td>
+                <div><strong>Vast.ai 实时市场</strong></div>
+                <div class="gpu-meta" data-aff-bonus="vast"></div>
+              </td>
+              <td><span class="badge badge-warn">Spot / 社区底价</span> <span class="badge badge-live">实时 API</span></td>
+              <td><div class="payment-tags"><span class="badge badge-neutral">Visa/Mastercard</span><span class="badge badge-neutral">Crypto (BitPay/USDC)</span><span class="badge badge-neutral">Stripe</span></div></td>
+              <td class="mono"><span class="price-primary">$0.14/h</span><span class="price-sub">¥0.93/h</span></td>
+              <td class="mono" style="font-size:11.5px;">2026-11-29</td>
+              <td><a class="btn-action btn-primary btn-sm aff-link" data-provider="vast" data-ctx="seo_table" data-target="phi-4-14b--t4-16g" data-base-url="https://vast.ai/pricing" href="https://vast.ai/pricing" target="_blank" rel="noopener sponsored">直达租用 / 领赠金 →</a></td>
+            </tr><tr class="">
+              <td>
+                <div class="gpu-title">NVIDIA T4</div>
+                <div class="gpu-meta">16 GB 总显存 · 官网核验：n1-standard-4 Spot ($0.102/h) + T4 Spot ($0.11/h)</div>
+              </td>
+              <td>
+                <div><strong>Google Cloud (Spot · us-central1)</strong></div>
+                <div class="gpu-meta" data-aff-bonus="gcp"></div>
+              </td>
+              <td><span class="badge badge-warn">Spot / 社区底价</span> <span class="badge badge-catalog">官网核验目录</span></td>
+              <td><div class="payment-tags"><span class="badge badge-neutral">Visa/Mastercard (外币双币卡)</span><span class="badge badge-neutral">Google Cloud Billing</span></div></td>
+              <td class="mono"><span class="price-primary">$0.21/h</span><span class="price-sub">¥1.40/h</span></td>
+              <td class="mono" style="font-size:11.5px;">2026-11-29</td>
+              <td><a class="btn-action btn-primary btn-sm aff-link" data-provider="gcp" data-ctx="seo_table" data-target="phi-4-14b--t4-16g" data-base-url="https://cloud.google.com/products/compute/pricing/accelerator-optimized" href="https://cloud.google.com/products/compute/pricing/accelerator-optimized" target="_blank" rel="noopener sponsored">直达租用 / 领赠金 →</a></td>
+            </tr><tr class="">
+              <td>
+                <div class="gpu-title">NVIDIA T4</div>
+                <div class="gpu-meta">16 GB 总显存 · 官网核验：n1-standard-4 ($0.19/h) + T4 GPU ($0.35/h)</div>
+              </td>
+              <td>
+                <div><strong>Google Cloud (按需 · us-central1)</strong></div>
+                <div class="gpu-meta" data-aff-bonus="gcp"></div>
+              </td>
+              <td><span class="badge badge-catalog">On-Demand 按需</span> <span class="badge badge-catalog">官网核验目录</span></td>
+              <td><div class="payment-tags"><span class="badge badge-neutral">Visa/Mastercard (外币双币卡)</span><span class="badge badge-neutral">Google Cloud Billing</span></div></td>
+              <td class="mono"><span class="price-primary">$0.54/h</span><span class="price-sub">¥3.60/h</span></td>
+              <td class="mono" style="font-size:11.5px;">2026-11-29</td>
+              <td><a class="btn-action btn-primary btn-sm aff-link" data-provider="gcp" data-ctx="seo_table" data-target="phi-4-14b--t4-16g" data-base-url="https://cloud.google.com/compute/gpus-pricing" href="https://cloud.google.com/compute/gpus-pricing" target="_blank" rel="noopener sponsored">直达租用 / 领赠金 →</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Recommended 1-Click Deployment Template -->
+    <section class="surface-box">
+      <div class="section-header">
+        <div>
+          <h2>4. 推荐部署模板（待核验）：Ollama + Open WebUI（5分钟私有部署 DeepSeek-R1 / Qwen3 对话工作台）</h2>
+          <p class="section-sub">推荐镜像：<span class="mono">ghcr.io/open-webui/open-webui:ollama</span> · 开放端口：<span class="mono">8080 (Open WebUI) / 11434 (Ollama API)</span> · 最低磁盘 <span class="mono">60 GB</span></p>
+        </div>
+      </div>
+      <div class="template-cta-row" style="margin-bottom:12px;">
+        <a class="btn-action btn-primary aff-link" data-provider="vast" data-ctx="seo_tpl" data-target="ollama-webui" data-base-url="https://cloud.vast.ai/?template_id=5d2c8df8e0d0ab7d1a7a3ed0f9105637&amp;ref_id=YOUR_VAST_ID" href="https://cloud.vast.ai/?template_id=5d2c8df8e0d0ab7d1a7a3ed0f9105637&amp;ref_id=YOUR_VAST_ID" target="_blank" rel="noopener sponsored">🚀 在 Vast.ai 打开模板（待核验） →</a>
+        <a class="btn-action btn-steel aff-link" data-provider="runpod" data-ctx="seo_tpl" data-target="ollama-webui" data-base-url="https://runpod.io/console/deploy?template=runpod-torch-v240&amp;ref=YOUR_RUNPOD_ID" href="https://runpod.io/console/deploy?template=runpod-torch-v240&amp;ref=YOUR_RUNPOD_ID" target="_blank" rel="noopener sponsored">⚡ 在 RunPod 打开模板（待核验） →</a>
+        <a class="btn-action btn-secondary" href="../index.html#templates">查看全部 5 大部署模板</a>
+      </div>
+      <pre class="code-snippet">export OLLAMA_MODELS=/workspace/ollama/models OLLAMA_HOST=0.0.0.0:11434
+# 拉取并运行 Qwen3-32B (Q4_K_M 约占 20GB 显存) 或 DeepSeek-R1-Distill-Qwen-32B
+ollama run qwen3:32b
+# 若单独使用官方聚合镜像启动 Open WebUI + Ollama：
+docker run -d --gpus all -p 8080:8080 -p 11434:11434 -v /workspace/ollama:/root/.ollama -v /workspace/open-webui:/app/backend/data --name open-webui ghcr.io/open-webui/open-webui:ollama</pre>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:12px;">
+        <div class="tip-card">
+          <h3>快速启动步骤</h3>
+          <ol class="steps-list" style="margin-top:0;"><li>1. 在 GPU Radar 计算器确认目标模型显存（例如 Qwen3-32B Q4_K_M 需约 21.8GB 显存），推荐选择 24GB RTX 4090 / 3090。</li><li>2. 点击下方「在 Vast.ai 部署指引（模板待核验）」或「在 RunPod 部署」，将容器磁盘（Container/Volume Disk）调至至少 60 GB（32B 模型权重约 20GB）。</li><li>3. 实例状态变为 Running 后，点击控制台的 Open / Connect HTTP 按钮，在开放端口列表选择 8080（或 Vast 官方模板自带的 7500/Instance Portal）。</li><li>4. 首次打开 Open WebUI 页面注册本地管理员账号（数据全在你的容器内，不会上传第三方）。</li></ol>
+        </div>
+        <div class="pitfall-box">
+          <strong>出海部署避坑提醒（磁盘 &amp; 计费）：</strong>
+          <ul><li>磁盘爆满坑：Vast.ai 默认磁盘常为 16–20GB，拉取 32B 模型会直接报 `no space left on device`，开卡前务必把 Disk 拉到 ≥60GB。</li><li>计费陷阱（Stop vs Destroy）：仅点击 Stop 暂停实例时，显卡停止计费但硬盘仍按每 GB/月扣费；确认不需要保留数据时必须点 Destroy 销毁。</li><li>公网安全坑：Vast.ai 若直接暴露 11434/8080 公网端口且未开启 `WEBUI_AUTH=True`，可能被扫描器白嫖算力，优先用平台 HTTPS Portal 或 SSH 隧道 `ssh -L 8080:localhost:8080`。</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Internal Linking Matrix -->
+    <section class="surface-box">
+      <div class="section-header">
+        <div>
+          <h2>5. 同模型其他显卡对比 &amp; 同显卡可跑其他模型</h2>
+          <p class="section-sub">继续横向比较不同显存档位或换用更轻量模型，所有计算基于同一套 config.json 引擎。</p>
+        </div>
+      </div>
+      <h3 style="font-size:14px;margin-bottom:8px;">用其他显卡跑 Phi-4 (14B)：</h3>
+      <div class="seo-matrix-grid" style="margin-bottom:16px;"><a class="seo-link-item" href="phi-4-14b--l4-24g.html"><strong>NVIDIA L4 (24GB)</strong><span>跑 Phi-4 (14B) · 300 GB/s</span></a><a class="seo-link-item" href="phi-4-14b--rtx-3090.html"><strong>NVIDIA RTX 3090 (24GB)</strong><span>跑 Phi-4 (14B) · 936 GB/s</span></a><a class="seo-link-item" href="phi-4-14b--rtx-4090.html"><strong>NVIDIA RTX 4090 (24GB)</strong><span>跑 Phi-4 (14B) · 1008 GB/s</span></a><a class="seo-link-item" href="phi-4-14b--rtx-5090.html"><strong>NVIDIA RTX 5090 (32GB)</strong><span>跑 Phi-4 (14B) · 1792 GB/s</span></a><a class="seo-link-item" href="phi-4-14b--a6000-48g.html"><strong>NVIDIA RTX A6000 (48GB)</strong><span>跑 Phi-4 (14B) · 768 GB/s</span></a><a class="seo-link-item" href="phi-4-14b--l40s-48g.html"><strong>NVIDIA L40S (48GB)</strong><span>跑 Phi-4 (14B) · 864 GB/s</span></a><a class="seo-link-item" href="phi-4-14b--a100-80g.html"><strong>NVIDIA A100 80GB (80GB)</strong><span>跑 Phi-4 (14B) · 2039 GB/s</span></a><a class="seo-link-item" href="phi-4-14b--h100-80g.html"><strong>NVIDIA H100 80GB (80GB)</strong><span>跑 Phi-4 (14B) · 3350 GB/s</span></a><a class="seo-link-item" href="phi-4-14b--h200-140g.html"><strong>NVIDIA H200 140GB (140GB)</strong><span>跑 Phi-4 (14B) · 4800 GB/s</span></a></div>
+      <h3 style="font-size:14px;margin-bottom:8px;">在 NVIDIA T4 (16GB) 上运行其他热门模型：</h3>
+      <div class="seo-matrix-grid"><a class="seo-link-item" href="deepseek-r1-671b--t4-16g.html"><strong>DeepSeek-R1 (671B MoE)</strong><span>671.0B · 在 NVIDIA T4 上跑</span></a><a class="seo-link-item" href="deepseek-v3-0324--t4-16g.html"><strong>DeepSeek-V3-0324 (671B MoE)</strong><span>671.0B · 在 NVIDIA T4 上跑</span></a><a class="seo-link-item" href="deepseek-r1-distill-qwen-32b--t4-16g.html"><strong>DeepSeek-R1-Distill-Qwen-32B</strong><span>32.76B · 在 NVIDIA T4 上跑</span></a><a class="seo-link-item" href="deepseek-r1-distill-qwen-14b--t4-16g.html"><strong>DeepSeek-R1-Distill-Qwen-14B</strong><span>14.77B · 在 NVIDIA T4 上跑</span></a><a class="seo-link-item" href="deepseek-r1-distill-qwen-7b--t4-16g.html"><strong>DeepSeek-R1-Distill-Qwen-7B</strong><span>7.62B · 在 NVIDIA T4 上跑</span></a><a class="seo-link-item" href="deepseek-r1-distill-llama-70b--t4-16g.html"><strong>DeepSeek-R1-Distill-Llama-70B</strong><span>70.55B · 在 NVIDIA T4 上跑</span></a><a class="seo-link-item" href="qwen3-235b-a22b--t4-16g.html"><strong>Qwen3-235B-A22B (MoE)</strong><span>235.09B · 在 NVIDIA T4 上跑</span></a><a class="seo-link-item" href="qwen3-32b--t4-16g.html"><strong>Qwen3-32B</strong><span>32.76B · 在 NVIDIA T4 上跑</span></a><a class="seo-link-item" href="qwen3-30b-a3b--t4-16g.html"><strong>Qwen3-30B-A3B (MoE)</strong><span>30.53B · 在 NVIDIA T4 上跑</span></a></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div style="max-width:740px;">
+        透明声明：本页对 Vast.ai、RunPod、DigitalOcean、Vultr 的部分直达链接包含合作伙伴推荐参数，不会增加你的租用价格，部分平台还可解锁 $5–$200 新人体验额度；AutoDL 与 Colab 无返佣，仅作诚实参考基准。
+      </div>
+      <div class="mono" style="display:flex;gap:14px;">
+        <a href="../index.html" style="color:var(--steel-blue);text-decoration:none;">主工作台</a>
+        <a href="./index.html" style="color:var(--steel-blue);text-decoration:none;">300+ 选卡目录</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../affiliate_config.js"></script>
+  <script>
+    (function () {
+      var affs = window.GPU_RADAR_AFFILIATES || {};
+      document.querySelectorAll("[data-aff-bonus]").forEach(function (el) {
+        var pk = el.getAttribute("data-aff-bonus");
+        if (affs[pk] && affs[pk].bonus_zh) {
+          el.textContent = affs[pk].bonus_zh;
+        }
+      });
+      document.querySelectorAll(".aff-link").forEach(function (a) {
+        var pk = a.getAttribute("data-provider");
+        var baseUrl = a.getAttribute("data-base-url") || a.getAttribute("href");
+        if (typeof window.buildAffiliateUrl === "function") {
+          a.href = window.buildAffiliateUrl(pk, baseUrl);
+        }
+        a.addEventListener("click", function () {
+          if (typeof window.trackOutboundClick === "function") {
+            window.trackOutboundClick(
+              pk,
+              a.getAttribute("data-ctx") || "seo",
+              a.getAttribute("data-target") || ""
+            );
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

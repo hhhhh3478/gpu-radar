@@ -1,0 +1,31 @@
+PARITY 7200 cases 500 differences [['deepseek-r1-distill-llama-70b', 't4-16g', 'fp8', 1, 'total_gb', 77.57, 77.56], ['deepseek-r1-distill-llama-70b', 'l4-24g', 'fp8', 1, 'total_gb', 77.57, 77.56], ['deepseek-r1-distill-llama-70b', 'rtx-3090', 'fp8', 1, 'total_gb', 77.57, 77.56], ['deepseek-r1-distill-llama-70b', 'rtx-4090', 'fp8', 1, 'total_gb', 77.57, 77.56], ['deepseek-r1-distill-llama-70b', 'rtx-5090', 'fp8', 1, 'total_gb', 77.57, 77.56], ['deepseek-r1-distill-llama-70b', 'a6000-48g', 'fp8', 1, 'total_gb', 77.57, 77.56], ['deepseek-r1-distill-llama-70b', 'l40s-48g', 'fp8', 1, 'total_gb', 77.57, 77.56], ['deepseek-r1-distill-llama-70b', 'a100-80g', 'fp8', 1, 'total_gb', 77.57, 77.56]]
+DIFF COUNTS Counter({'kv_cache_gb': 480, 'total_gb': 20}) MAX [['qwen3-8b', 't4-16g', 'fp16', 1, 'kv_cache_gb', 1.13, 1.12], ['qwen3-8b', 't4-16g', 'fp16', 2, 'kv_cache_gb', 1.13, 1.12], ['qwen3-8b', 't4-16g', 'fp16', 4, 'kv_cache_gb', 1.13, 1.12], ['qwen3-8b', 't4-16g', 'fp16', 8, 'kv_cache_gb', 1.13, 1.12], ['qwen3-8b', 't4-16g', 'fp8', 1, 'kv_cache_gb', 1.13, 1.12]]
+AFF/TCO {'placeholder': {'home': {'vast': 'https://cloud.vast.ai/', 'runpod': 'https://runpod.io/', 'digitalocean': 'https://www.digitalocean.com/products/gpu-droplets', 'vultr': 'https://www.vultr.com/', 'lambda': 'https://lambdalabs.com/service/gpu-cloud', 'gcp': 'https://cloud.google.com/compute/gpus-pricing', 'colab': 'https://colab.research.google.com/', 'autodl': 'https://www.autodl.com/'}, 'templates': [['https://cloud.vast.ai/?template_id=5d2c8df8e0d0ab7d1a7a3ed0f9105637', 'https://runpod.io/console/deploy?template=runpod-torch-v240'], ['https://cloud.vast.ai/?template_id=ce96d8165963641add9be1a6c0a54e01', 'https://runpod.io/console/deploy?template=rzg5z3pls5'], ['https://cloud.vast.ai/?template_id=1315f9caddba0e98e1c6bd9405f34577', 'https://runpod.io/console/deploy?template=runpod-torch-v240'], ['https://cloud.vast.ai/?template_id=1d77da4218e4f86b1d2d0fe755d9b953', 'https://runpod.io/console/deploy?template=runpod-torch-v240'], ['https://cloud.vast.ai/?template_id=8aef8f4bf23717087e3f744f7de30643', 'https://runpod.io/console/deploy?template=758dsjwiqz']], 'doSEO': 'https://www.digitalocean.com/pricing/gpu-droplets'}, 'real': {'home': {'vast': 'https://cloud.vast.ai/?ref_id=audit+A%261', 'runpod': 'https://runpod.io/?ref=audit+A%261', 'digitalocean': 'https://m.do.co/c/audit%20A%261', 'vultr': 'https://www.vultr.com/?ref=audit+A%261', 'lambda': 'https://lambdalabs.com/service/gpu-cloud', 'gcp': 'https://cloud.google.com/compute/gpus-pricing', 'colab': 'https://colab.research.google.com/', 'autodl': 'https://www.autodl.com/'}, 'templates': [['https://cloud.vast.ai/?template_id=5d2c8df8e0d0ab7d1a7a3ed0f9105637&ref_id=audit+A%261', 'https://runpod.io/console/deploy?template=runpod-torch-v240&ref=audit+A%261'], ['https://cloud.vast.ai/?template_id=ce96d8165963641add9be1a6c0a54e01&ref_id=audit+A%261', 'https://runpod.io/console/deploy?template=rzg5z3pls5&ref=audit+A%261'], ['https://cloud.vast.ai/?template_id=1315f9caddba0e98e1c6bd9405f34577&ref_id=audit+A%261', 'https://runpod.io/console/deploy?template=runpod-torch-v240&ref=audit+A%261'], ['https://cloud.vast.ai/?template_id=1d77da4218e4f86b1d2d0fe755d9b953&ref_id=audit+A%261', 'https://runpod.io/console/deploy?template=runpod-torch-v240&ref=audit+A%261'], ['https://cloud.vast.ai/?template_id=8aef8f4bf23717087e3f744f7de30643&ref_id=audit+A%261', 'https://runpod.io/console/deploy?template=758dsjwiqz&ref=audit+A%261']], 'doSEO': 'https://www.digitalocean.com/pricing/gpu-droplets?refcode=audit+A%261'}, 'unsafe': 'javascript:alert(1)?ref_id=audit+A%261', 'tco': {'fit': True, 'capacity': False, 'hwfit': True, 'winner': 'buy_hardware', 'cost': 0.008}}
+PRICE VALIDATION ACCEPTED nan
+PRICE VALIDATION ACCEPTED inf
+PRICE VALIDATION ACCEPTED -1
+EMPTY ARCHIVE overwrites valid day: True
+[INFO] USD->CNY rate: 6.67 (source: fallback_static)
+[WARN] Vast.ai fetch failed (audit simulated timeout)
+[WARN] RunPod GraphQL fetch failed (audit simulated timeout)
+[WARN] Vultr live API fallback (audit simulated timeout)
+[OK] Vultr: 3 offers (verified_catalog)
+[OK] DigitalOcean: 3 offers (verified_catalog)
+[OK] Lambda: 3 offers (verified_catalog)
+[OK] Verified catalog (GCP / Colab / AutoDL CN): 13 offers
+[DONE] Wrote 22 offers to prices.json, data/prices.json, and prices_data.js (2026-11-30T13:00:27Z)
+[DONE] Archived daily snapshot -> data/history/audit.json (total_days=1)
+FETCH timeout completed
+[INFO] USD->CNY rate: 6.67 (source: fallback_static)
+[OK] Vast.ai live_api: 0 canonical GPUs fetched
+[OK] RunPod GraphQL live_api: 0 offers fetched
+[OK] Vultr: 3 offers (verified_catalog)
+[OK] DigitalOcean: 3 offers (verified_catalog)
+[OK] Lambda: 3 offers (verified_catalog)
+[OK] Verified catalog (GCP / Colab / AutoDL CN): 13 offers
+[DONE] Wrote 22 offers to prices.json, data/prices.json, and prices_data.js (2026-11-30T13:00:27Z)
+[DONE] Archived daily snapshot -> data/history/audit.json (total_days=1)
+FETCH empty completed
+JSONLD RAW SCRIPT INJECTION True
+SEO 300 JSONLD 300 affiliate anchors 2070
+ALL LINK CHECK {'placeholder': {'count': 2070, 'bad': 0}, 'real': {'count': 2070, 'bad': 0}, 'replaceAll': {'configured': False, 'url': 'https://cloud.vast.ai/?ref_id=123456'}, 'largeModel': {'fit': False, 'capacity': False, 'hwfit': False, 'winner': 'buy_hardware'}}

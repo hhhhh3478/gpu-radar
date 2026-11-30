@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GPU Radar 算力比价雷达 — 全球云显卡实时比价 · 30模型精确显存 · 三方Token算账器</title>
+  <meta name="description" content="实时对比 Vast.ai、RunPod、DigitalOcean、Vultr、Google Cloud 与 AutoDL 云显卡时薪，基于真实 HuggingFace config.json 计算 DeepSeek/Qwen/Llama/FLUX 精确显存与租卡/API/买卡每百万 Token 成本。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <a href="#prices" class="brand" id="brand-link">
+          <span class="brand-mark" aria-hidden="true">GR</span>
+          <div>
+            <span class="brand-name">GPU Radar <span class="badge badge-neutral" style="font-weight:600;">v3.0</span></span>
+            <span class="brand-tagline" data-i18n="brandTagline">全球云显卡实时核验比价 · 精确显存引擎 · 一键部署</span>
+          </div>
+        </a>
+
+        <div class="header-actions">
+          <div class="seg-control" role="group" aria-label="Language Switcher">
+            <button id="lang-zh" class="seg-btn active" type="button">中文</button>
+            <button id="lang-en" class="seg-btn" type="button">EN</button>
+          </div>
+          <div class="seg-control" role="group" aria-label="Currency Switcher">
+            <button id="curr-cny" class="seg-btn active" type="button">CNY (¥)</button>
+            <button id="curr-usd" class="seg-btn" type="button">USD ($)</button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs-bar" aria-label="Workspace Tabs">
+        <div class="nav-tabs" role="tablist">
+          <button id="tab-btn-prices" class="nav-tab active" type="button" role="tab" aria-selected="true" data-tab="prices" data-i18n="tabPrices">① 实时比价与历史走势</button>
+          <button id="tab-btn-vram" class="nav-tab" type="button" role="tab" aria-selected="false" data-tab="vram" data-i18n="tabVram">② 30模型精确显存引擎</button>
+          <button id="tab-btn-templates" class="nav-tab" type="button" role="tab" aria-selected="false" data-tab="templates" data-i18n="tabTemplates">③ 5大一键部署模板</button>
+          <button id="tab-btn-tco" class="nav-tab" type="button" role="tab" aria-selected="false" data-tab="tco" data-i18n="tabTco">④ 租卡 vs API vs 买卡算账</button>
+          <button id="tab-btn-cn-guide" class="nav-tab" type="button" role="tab" aria-selected="false" data-tab="cn-guide" data-i18n="tabGuide">⑤ 出海避坑与300+选卡页</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Compact Hero & Data Freshness Strip -->
+    <section class="hero-strip">
+      <div class="hero-copy">
+        <h1 id="hero-title" data-i18n="heroTitle">算准模型真实显存，找全网最低价可核验云端 GPU</h1>
+        <p data-i18n="heroLead">
+          告别拍脑袋系数估算与过期表格：基于 30 款开源模型真实 config.json、每日自动抓取的 Vast.ai / RunPod 市场快照与百万 Token 算账器，助中文开发者快速选卡与一键启动。
+        </p>
+      </div>
+      <div class="data-freshness-box" id="freshness-box">
+        <div><strong data-i18n="freshnessTitle">实时数据核验状态</strong></div>
+        <div id="freshness-updated" class="mono">Snapshot: --</div>
+        <div id="freshness-fx" class="mono">FX: 1 USD = 7.24 CNY</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 1: LIVE PRICES & TREND ==================== -->
+    <section id="panel-prices" class="workspace-panel active" role="tabpanel" aria-labelledby="tab-btn-prices">
+      <div class="surface-box">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="pricesHeading">1. 全球云显卡实时核验比价表</h2>
+            <p class="section-sub" data-i18n="pricesSub">标注每条报价的数据来源（实时 API / 官网核验目录价 / 国内价格对照），支持多卡自动并联折算。</p>
+          </div>
+          <label class="inline-toggle" for="sync-vram-check">
+            <input type="checkbox" id="sync-vram-check" checked />
+            <span data-i18n="syncModelLabel">按已选模型显存自动过滤显卡</span>
+          </label>
+        </div>
+
+        <div class="sync-banner" id="prices-model-sync-bar">
+          <div class="sync-banner-info">
+            <span class="badge badge-catalog" data-i18n="syncedModelBadge">当前联动模型</span>
+            <strong id="prices-sync-model-name">Qwen3-32B</strong>
+            <span id="prices-sync-vram-detail" class="mono text-secondary">-- GB</span>
+          </div>
+          <div class="sync-banner-actions">
+            <button type="button" class="btn-action btn-secondary btn-sm" id="btn-goto-vram-from-prices" data-i18n="btnAdjustVram">调整模型/上下文/量化 →</button>
+            <button type="button" class="btn-action btn-secondary btn-sm" id="btn-goto-tpl-from-prices" data-i18n="btnViewModelTpl">查看对应一键部署模板</button>
+          </div>
+        </div>
+
+        <div class="controls-grid">
+          <div class="field">
+            <label for="quick-model-select" data-i18n="labelQuickModel">快速切换模型（同步显存引擎）</label>
+            <select id="quick-model-select"></select>
+          </div>
+          <div class="field">
+            <label for="manual-vram" data-i18n="labelMinVram">最低总显存筛选</label>
+            <select id="manual-vram">
+              <option value="0" data-i18n="vramAll">不限显存（显示全部）</option>
+              <option value="16">≥ 16 GB</option>
+              <option value="24" selected>≥ 24 GB</option>
+              <option value="32">≥ 32 GB</option>
+              <option value="48">≥ 48 GB</option>
+              <option value="80">≥ 80 GB</option>
+              <option value="140">≥ 140 GB (H200 / 多卡)</option>
+              <option value="320">≥ 320 GB (4×80GB / 671B)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tier-select" data-i18n="labelTier">计费稳定性模式</label>
+            <select id="tier-select">
+              <option value="all" data-i18n="tierAll">全部（Spot 竞价 + On-Demand 按需）</option>
+              <option value="spot" data-i18n="tierSpot">Spot / 社区市场（最低底价）</option>
+              <option value="ondemand" data-i18n="tierOndemand">On-Demand 按需独享（稳定不中断）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="payment-filter" data-i18n="labelPaymentFilter">支付方式筛选</label>
+            <select id="payment-filter">
+              <option value="all" data-i18n="payAll">全部平台（含海外与国内对照）</option>
+              <option value="alipay_wechat" data-i18n="payAlipay">支持支付宝 / 微信</option>
+              <option value="dual_card" data-i18n="payCard">国内双币 Visa / Mastercard</option>
+              <option value="crypto" data-i18n="payCrypto">Crypto 加密货币 (USDT/USDC/BTC)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="budget-input"><span data-i18n="labelBudget">我的算力预算</span> (<span id="budget-symbol">¥</span>)</label>
+            <input id="budget-input" type="number" min="1" max="500000" value="140" step="10" />
+          </div>
+        </div>
+
+        <div class="table-meta-bar">
+          <span id="match-summary">正在加载显卡报价...</span>
+          <span id="updated-stamp" class="mono"></span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="thGpu">显卡配置方案</th>
+                <th data-i18n="thVram">总显存</th>
+                <th data-i18n="thProvider">平台与返佣福利</th>
+                <th data-i18n="thSource">核验来源</th>
+                <th data-i18n="thPrice">每小时价格 / 市场中位价</th>
+                <th data-i18n="thPayment">支持支付方式</th>
+                <th data-i18n="thHours">预算可跑时长</th>
+                <th data-i18n="thAction">直达租用</th>
+              </tr>
+            </thead>
+            <tbody id="offers-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- T1.4 Price History & Market Spread Chart -->
+      <div class="surface-box" id="trend-section">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="trendHeading">2. 每日价格历史走势与市场分位带 (T1.4)</h2>
+            <p class="section-sub" data-i18n="trendSub">基于每日自动归档快照生成真实时间序列，绝不伪造历史假数据。</p>
+          </div>
+          <div id="history-honest-badge"></div>
+        </div>
+
+        <div class="controls-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 280px));">
+          <div class="field">
+            <label for="trend-gpu-select" data-i18n="labelTrendGpu">选择标准显卡型号</label>
+            <select id="trend-gpu-select"></select>
+          </div>
+          <div class="field">
+            <label data-i18n="labelTrendRange">时间窗口</label>
+            <div class="seg-control" id="trend-range-group" role="group">
+              <button type="button" class="seg-btn active" data-days="7">7天 / 7D</button>
+              <button type="button" class="seg-btn" data-days="30">30天 / 30D</button>
+              <button type="button" class="seg-btn" data-days="90">90天 / 90D</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="trend-layout">
+          <div class="trend-stats-col" id="trend-stats-col"></div>
+          <div class="chart-stage" id="trend-chart-stage"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: EXACT CONFIG.JSON VRAM ENGINE ==================== -->
+    <section id="panel-vram" class="workspace-panel" role="tabpanel" aria-labelledby="tab-btn-vram">
+      <div class="surface-box">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="vramHeading">30 款开源模型真实 config.json 精确显存与吞吐引擎</h2>
+            <p class="section-sub" data-i18n="vramSub">直接读取 HuggingFace 官方 config.json 架构参数（区分 GQA、DeepSeek MLA 潜在注意力与 Diffusion/Video 时空特征激活）。</p>
+          </div>
+          <span class="badge badge-live" id="vram-formula-badge">GQA Formula</span>
+        </div>
+
+        <div class="vram-split">
+          <div>
+            <div class="controls-grid">
+              <div class="field" style="grid-column: 1 / -1;">
+                <label for="vram-model-select" data-i18n="labelModelSelect">选择开源 AI 模型（共 30 款真实配置）</label>
+                <select id="vram-model-select"></select>
+              </div>
+
+              <div class="field">
+                <label for="vram-quant-select" data-i18n="labelQuant">量化精度 / 任务模式</label>
+                <select id="vram-quant-select"></select>
+              </div>
+
+              <div class="field" id="vram-ctx-wrap">
+                <label for="vram-ctx-select" data-i18n="labelCtx">上下文长度 (Context Tokens)</label>
+                <select id="vram-ctx-select">
+                  <option value="4096">4K (4,096)</option>
+                  <option value="8192" selected>8K (8,192 · 标准)</option>
+                  <option value="16384">16K (16,384 · 代码/RAG)</option>
+                  <option value="32768">32K (32,768 · 长文档)</option>
+                  <option value="65536">64K (65,536)</option>
+                  <option value="131072">128K (131,072 · 超长)</option>
+                </select>
+              </div>
+
+              <div class="field" id="vram-kvbits-wrap">
+                <label for="vram-kvbits-select" data-i18n="labelKvBits">KV Cache 精度</label>
+                <select id="vram-kvbits-select">
+                  <option value="16" selected>FP16 / BF16 (16-bit 标准)</option>
+                  <option value="8">FP8 / Q8_0 (8-bit 省一半 KV)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="vram-batch-select" data-i18n="labelBatch">并发 Batch Size</label>
+                <select id="vram-batch-select">
+                  <option value="1" selected>1 (单并发个人/调试)</option>
+                  <option value="4">4 (小团队并发)</option>
+                  <option value="8">8 (API 服务中等并发)</option>
+                  <option value="16">16 (高并发 vLLM)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="vram-gpucount-select" data-i18n="labelGpuCount">张量并行卡数 (TP GPUs)</label>
+                <select id="vram-gpucount-select">
+                  <option value="auto" selected>自动推荐最优卡数</option>
+                  <option value="1">1× 单卡</option>
+                  <option value="2">2× 双卡并行 (+NCCL开销)</option>
+                  <option value="4">4× 四卡并行</option>
+                  <option value="8">8× 八卡节点</option>
+                </select>
+              </div>
+
+              <div class="field hidden" id="vram-res-wrap">
+                <label for="vram-res-select" data-i18n="labelResolution">生成分辨率 (Diffusion/Video)</label>
+                <select id="vram-res-select">
+                  <option value="832x480">480p (832×480)</option>
+                  <option value="1024x1024">1024×1024 (FLUX 标准)</option>
+                  <option value="1280x720">720p (1280×720 HD)</option>
+                </select>
+              </div>
+
+              <div class="field hidden" id="vram-frames-wrap">
+                <label for="vram-frames-select" data-i18n="labelFrames">视频帧数 (Wan 2.1)</label>
+                <select id="vram-frames-select">
+                  <option value="49">49 帧 (~3秒)</option>
+                  <option value="81" selected>81 帧 (~5秒标准)</option>
+                  <option value="121">121 帧 (~7.5秒)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="arch-spec-strip" id="vram-arch-specs"></div>
+          </div>
+
+          <div class="vram-meter-box">
+            <div class="section-header" style="margin-bottom: 4px;">
+              <span class="section-sub" data-i18n="estTotalVram">预计所需总显存</span>
+              <span class="badge badge-catalog" id="vram-rec-badge">建议 ≥ 24 GB</span>
+            </div>
+            <div style="display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+              <span class="vram-big-num" id="vram-total-gb">-- GB</span>
+              <span class="mono section-sub" id="vram-per-gpu-text">Per GPU: -- GB</span>
+            </div>
+
+            <div class="segmented-bar" aria-label="VRAM Breakdown">
+              <div class="seg-weights" id="seg-weights" style="width:75%"></div>
+              <div class="seg-kv" id="seg-kv" style="width:15%"></div>
+              <div class="seg-overhead" id="seg-overhead" style="width:10%"></div>
+            </div>
+
+            <div class="vram-kv-list">
+              <div><span class="legend-dot dot-weights"></span><span data-i18n="legendWeights">模型权重</span>: <strong class="mono" id="vram-weights-gb">--</strong></div>
+              <div><span class="legend-dot dot-kv"></span><span id="vram-kv-label" data-i18n="legendKv">KV Cache</span>: <strong class="mono" id="vram-kv-gb">--</strong></div>
+              <div><span class="legend-dot dot-overhead"></span><span data-i18n="legendOverhead">CUDA与开销</span>: <strong class="mono" id="vram-overhead-gb">--</strong></div>
+            </div>
+
+            <p class="section-sub" id="vram-ref-note" style="margin-top: 12px;"></p>
+
+            <div class="vram-cta-row">
+              <button type="button" class="btn-action btn-primary" id="btn-vram-filter-prices" data-i18n="btnFindCheapestGpu">一键筛选能跑该模型的底价显卡 →</button>
+              <button type="button" class="btn-action btn-secondary" id="btn-vram-to-tpl" data-i18n="btnToRecommendedTpl">查看对应一键部署模板</button>
+              <button type="button" class="btn-action btn-secondary" id="btn-vram-to-tco" data-i18n="btnToTco">用该模型做 3 方成本算账</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Throughput Estimation Table across Canonical GPUs -->
+      <div class="surface-box">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="vramTpsHeading">各主流显卡运行该模型的预计速度与适配状态</h2>
+            <p class="section-sub" data-i18n="vramTpsSub">结合实测 vLLM / llama.cpp 基准与显存带宽 Roofline 物理模型估算，标注多卡自动并联方案。</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="thGpu">显卡配置方案</th>
+                <th data-i18n="thSpecs">硬件带宽 / 显存</th>
+                <th data-i18n="thFitStatus">显存适配度</th>
+                <th data-i18n="thSingleTps">单并发速度 (tok/s)</th>
+                <th data-i18n="thBatchTps">高并发 vLLM 吞吐</th>
+                <th data-i18n="thEstPrice">实时最低时薪</th>
+                <th data-i18n="thAction">直达选卡</th>
+              </tr>
+            </thead>
+            <tbody id="vram-gpu-fit-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ONE-CLICK DEPLOYMENT TEMPLATES ==================== -->
+    <section id="panel-templates" class="workspace-panel" role="tabpanel" aria-labelledby="tab-btn-templates">
+      <div class="surface-box">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="tplHeading">5 大开箱即用一键部署模板中心（省下 1.5–3 小时配环境）</h2>
+            <p class="section-sub" data-i18n="tplSub">已验证 Docker 镜像、开放端口、磁盘警告与国内 `hf-mirror` / `hf_transfer` 加速命令，实时关联各模板最低可用云卡时薪。</p>
+          </div>
+          <div class="seg-control" id="tpl-filter-group">
+            <button type="button" class="seg-btn active" data-cat="all" data-i18n="tplCatAll">全部模板 (5)</button>
+            <button type="button" class="seg-btn" data-cat="llm" data-i18n="tplCatLlm">对话 / API / 微调</button>
+            <button type="button" class="seg-btn" data-cat="media" data-i18n="tplCatMedia">绘图 / 视频</button>
+          </div>
+        </div>
+        <div class="templates-grid" id="templates-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: 3-WAY TCO DECISION ENGINE ==================== -->
+    <section id="panel-tco" class="workspace-panel" role="tabpanel" aria-labelledby="tab-btn-tco">
+      <div class="surface-box">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="tcoHeading">“租海外云卡 vs 调官方 API vs 自己买卡”三方每百万 Token 算账器</h2>
+            <p class="section-sub" data-i18n="tcoSub">输入你的日均 Token 处理量与每日活跃时长，实时计算临界点、24个月残值折旧与回本周期。</p>
+          </div>
+        </div>
+
+        <div class="preset-row" id="tco-presets">
+          <button type="button" class="preset-btn active" data-daily="1000000" data-hours="2" data-i18n="presetLight">轻量开发调试 (100万 Token/天 · 2h/天)</button>
+          <button type="button" class="preset-btn" data-daily="5000000" data-hours="6" data-i18n="presetAgent">团队 Agent 工作流 (500万 Token/天 · 6h/天)</button>
+          <button type="button" class="preset-btn" data-daily="30000000" data-hours="24" data-alwayson="1" data-i18n="presetProd">生产高并发 7×24 (3000万 Token/天 · 24h/天)</button>
+        </div>
+
+        <div class="controls-grid">
+          <div class="field">
+            <label for="tco-model-select" data-i18n="labelTcoModel">自部署对标模型</label>
+            <select id="tco-model-select"></select>
+          </div>
+          <div class="field">
+            <label for="tco-quant-select" data-i18n="labelTcoQuant">部署量化精度</label>
+            <select id="tco-quant-select">
+              <option value="q4_k_m" selected>Q4_K_M / AWQ (4-bit)</option>
+              <option value="fp8">FP8 / Q8_0 (8-bit)</option>
+              <option value="fp16">FP16 / BF16 (16-bit)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tco-gpu-select" data-i18n="labelTcoGpu">租用云卡型号</label>
+            <select id="tco-gpu-select"></select>
+          </div>
+          <div class="field">
+            <label for="tco-gpucount-select" data-i18n="labelTcoGpuCount">租用卡数</label>
+            <select id="tco-gpucount-select">
+              <option value="1" selected>1× 单卡</option>
+              <option value="2">2× 双卡</option>
+              <option value="4">4× 四卡</option>
+              <option value="8">8× 八卡</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tco-hourly-input" data-i18n="labelTcoHourly">单卡小时租金 (USD/h · 自动取实时底价)</label>
+            <input id="tco-hourly-input" type="number" min="0.01" max="50" step="0.01" value="0.34" />
+          </div>
+          <div class="field">
+            <label for="tco-api-select" data-i18n="labelTcoApi">对标官方 / 云端 API</label>
+            <select id="tco-api-select"></select>
+          </div>
+          <div class="field">
+            <label for="tco-hw-select" data-i18n="labelTcoHw">自购本地硬件方案</label>
+            <select id="tco-hw-select"></select>
+          </div>
+          <div class="field">
+            <label for="tco-daily-input" data-i18n="labelTcoDaily">日均处理总量 (Tokens / 天)</label>
+            <input id="tco-daily-input" type="number" min="10000" max="500000000" step="100000" value="5000000" />
+          </div>
+          <div class="field">
+            <label for="tco-hours-input" data-i18n="labelTcoHours">每日活跃/开机小时数 (1–24h)</label>
+            <input id="tco-hours-input" type="number" min="0.5" max="24" step="0.5" value="6" />
+          </div>
+          <div class="field">
+            <label for="tco-inratio-select" data-i18n="labelTcoRatio">输入/输出 Token 比例</label>
+            <select id="tco-inratio-select">
+              <option value="0.7" selected>70% 输入 / 30% 输出（常规对话/RAG）</option>
+              <option value="0.85">85% 输入 / 15% 输出（代码库/长文档）</option>
+              <option value="0.4">40% 输入 / 60% 输出（DeepSeek-R1 长推理）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tco-cache-select" data-i18n="labelTcoCache">API 提示词缓存命中率</label>
+            <select id="tco-cache-select">
+              <option value="0" selected>0%（无前缀缓存）</option>
+              <option value="0.4">40%（中等 Agent 缓存）</option>
+              <option value="0.75">75%（重度系统提示词复用）</option>
+            </select>
+          </div>
+          <div class="field" style="justify-content:flex-end;">
+            <label class="inline-toggle" for="tco-alwayson-check" style="height:38px;">
+              <input type="checkbox" id="tco-alwayson-check" />
+              <span data-i18n="labelTcoAlwaysOn">云卡 7×24h 常驻开机 (非按需启停)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="verdict-banner" id="tco-verdict-banner">正在计算三方成本...</div>
+
+        <div class="tco-cards" id="tco-cards-grid"></div>
+
+        <div class="tco-kpi-strip" id="tco-kpi-strip"></div>
+      </div>
+
+      <!-- Cited Throughput Benchmark Reference Table -->
+      <div class="surface-box">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="tcoBenchHeading">实测吞吐基准与官方 API 价目引用来源</h2>
+            <p class="section-sub" data-i18n="tcoBenchSub">所有算账均基于 Koyeb vLLM、DatabaseMart、Qwen 官方、llama.cpp 实测或内存带宽 Roofline 物理学计算，附可核验原链接。</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="thBenchModel">模型</th>
+                <th data-i18n="thBenchGpu">显卡配置</th>
+                <th data-i18n="thBenchEngine">推理引擎 / 量化</th>
+                <th data-i18n="thBenchSingle">单并发 (tok/s)</th>
+                <th data-i18n="thBenchBatch">vLLM 高并发 (tok/s)</th>
+                <th data-i18n="thBenchSrc">实测来源</th>
+              </tr>
+            </thead>
+            <tbody id="tco-benchmarks-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: CN DEVELOPER GUIDE & 300+ SEO MATRIX ==================== -->
+    <section id="panel-cn-guide" class="workspace-panel" role="tabpanel" aria-labelledby="tab-btn-cn-guide">
+      <!-- Payment Matrix -->
+      <div class="surface-box">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="guidePayHeading">1. 中文开发者海外算力支付、KYC 与门槛对比矩阵</h2>
+            <p class="section-sub" data-i18n="guidePaySub">诚实标注支持支付宝/银联、国内双币信用卡、USDT 与最低充值额度，含国内 AutoDL 对照标尺。</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="thPayPlatform">平台</th>
+                <th data-i18n="thPayMethods">支持支付方式</th>
+                <th data-i18n="thPayKyc">实名 / KYC 要求</th>
+                <th data-i18n="thPayMin">最低充值 / 计费说明</th>
+                <th data-i18n="thPayRefund">退款与新人福利</th>
+              </tr>
+            </thead>
+            <tbody id="guide-payment-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- AutoDL vs Global Comparison -->
+      <div class="surface-box">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="guideCompareHeading">2. 国内 AutoDL vs 海外 Vast.ai / RunPod 客观横评</h2>
+            <p class="section-sub" data-i18n="guideCompareSub">不吹不黑：4090 国内便宜且省心；A100/H100/H200、免备案公网服务与海外模型拉取选海外更稳更快。</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="thCmpDim">对比维度</th>
+                <th data-i18n="thCmpAutodl">国内算力 (以 AutoDL 为代表)</th>
+                <th data-i18n="thCmpGlobal">海外算力 (Vast.ai / RunPod)</th>
+              </tr>
+            </thead>
+            <tbody id="guide-compare-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Network & Billing Traps -->
+      <div class="surface-box">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="guideTipsHeading">3. 网络提速与防扣费避坑实操命令</h2>
+            <p class="section-sub" data-i18n="guideTipsSub">HF 国内加速、海外 `hf_transfer` 跑满 1GB/s、Cloudflare 一行 HTTPS 隧道、Stop vs Destroy 扣费铁律。</p>
+          </div>
+        </div>
+        <div class="tips-grid" id="guide-tips-grid"></div>
+      </div>
+
+      <!-- 300+ SEO Programmatic Directory -->
+      <div class="surface-box">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="seoDirHeading">4. 30 模型 × 10 显卡 (300+ 页) 专题选卡速查矩阵</h2>
+            <p class="section-sub" data-i18n="seoDirSub">为每个主流模型与主力显卡组合生成独立显存测算与实惠租卡攻略，点击可直达对应页面。</p>
+          </div>
+          <a href="./seo/index.html" class="btn-action btn-secondary btn-sm" data-i18n="btnOpenFullSeoDir">打开完整 300+ 页目录 →</a>
+        </div>
+
+        <div class="controls-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 320px));">
+          <div class="field">
+            <label for="seo-search-input" data-i18n="labelSeoSearch">按模型或显卡关键词筛选专题页</label>
+            <input id="seo-search-input" type="search" placeholder="例如: Qwen3-32B, DeepSeek, RTX 4090, H100..." />
+          </div>
+        </div>
+
+        <div class="seo-matrix-grid" id="seo-matrix-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div style="max-width: 720px;">
+        <p data-i18n="footerDisclosure">
+          透明声明：本站对 Vast.ai、RunPod、DigitalOcean、Vultr 的部分直达按钮附带官方合作伙伴推荐参数，点击注册不会增加你的任何费用，反而可为你解锁 $5–$200 新人额度。AutoDL 与 Colab 均无返佣，仅作诚实标尺对照。
+        </p>
+      </div>
+      <div class="mono" style="display:flex; gap:14px; flex-wrap:wrap; align-items:center;">
+        <a href="./seo/index.html" style="color:var(--steel-blue); text-decoration:none; font-weight:600;">SEO Index (300+ Pages)</a>
+        <a href="./prices.json" style="color:var(--text-secondary); text-decoration:none;">prices.json</a>
+        <a href="./data/models_db.json" style="color:var(--text-secondary); text-decoration:none;">models_db.json</a>
+        <a href="./data/benchmarks_tco.json" style="color:var(--text-secondary); text-decoration:none;">benchmarks_tco.json</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Strict Script Load Order per Spec -->
+  <script src="affiliate_config.js"></script>
+  <script src="prices_data.js"></script>
+  <script src="data/history_data.js"></script>
+  <script src="data/models_db.js"></script>
+  <script src="data/benchmarks_tco.js"></script>
+  <script src="data/templates_db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>在 NVIDIA L4 上运行 Wan2.1-T2V-1.3B (Video)：显存占用、tokens/s 速度与最低云端租用价 | GPU Radar</title>
+  <meta name="description" content="实测与 config.json 精确计算：Wan2.1-T2V-1.3B (Video) 在 NVIDIA L4 (24GB) 上 FP16 需 8.18GB 显存（建议 1× 卡），单并发 13.07 tok/s，云端底价 $0.23/h。" />
+  <link rel="canonical" href="https://hhhhh3478.github.io/gpu-radar/seo/wan2.1-t2v-1.3b--l4-24g.html" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "headline": "在 NVIDIA L4 上运行 Wan2.1-T2V-1.3B (Video)：显存占用、tokens/s 速度与最低云端租用价 | GPU Radar", "description": "实测与 config.json 精确计算：Wan2.1-T2V-1.3B (Video) 在 NVIDIA L4 (24GB) 上 FP16 需 8.18GB 显存（建议 1× 卡），单并发 13.07 tok/s，云端底价 $0.23/h。", "dateModified": "2026-11-29", "mainEntityOfPage": "https://hhhhh3478.github.io/gpu-radar/seo/wan2.1-t2v-1.3b--l4-24g.html", "author": {"@type": "Organization", "name": "GPU Radar"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "一张 NVIDIA L4 (24GB) 能跑 Wan2.1-T2V-1.3B (Video) 吗？", "acceptedAnswer": {"@type": "Answer", "text": "在 FP16 精度下总显存需求为 8.18 GB，单张 NVIDIA L4 可直接运行。"}}, {"@type": "Question", "name": "在 NVIDIA L4 上跑 Wan2.1-T2V-1.3B (Video) 速度和每小时价格是多少？", "acceptedAnswer": {"@type": "Answer", "text": "单并发生成速度约 13.07 tokens/s，vLLM 批处理约 18.3 tokens/s；当前云端 1× NVIDIA L4 最低时薪约 $0.23/h（约 ¥1.54/h）。"}}]}]}</script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-top">
+      <a href="../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">GR</span>
+        <div>
+          <span class="brand-name">GPU Radar <span class="badge badge-neutral">v3.0</span></span>
+          <span class="brand-tagline">← 返回主交互计算器与实时比价面板</span>
+        </div>
+      </a>
+      <div class="header-actions">
+        <a href="./index.html" class="btn-action btn-secondary btn-sm">300+ 选卡目录</a>
+        <a href="../index.html#vram" class="btn-action btn-secondary btn-sm">显存计算器</a>
+        <a href="../index.html#tco" class="btn-action btn-primary btn-sm">三方算账器 →</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-top:18px; padding-bottom:36px;">
+    <nav class="section-sub" style="margin-bottom:10px;">
+      <a href="../index.html" style="color:var(--steel-blue);text-decoration:none;">首页</a> /
+      <a href="./index.html" style="color:var(--steel-blue);text-decoration:none;">模型×显卡专题库</a> /
+      <span>Wan2.1-T2V-1.3B (Video) × NVIDIA L4</span>
+    </nav>
+
+    <section class="surface-box">
+      <div class="section-header" style="margin-bottom:8px;">
+        <div>
+          <h1 style="font-size:clamp(20px,2.4vw,26px);line-height:1.3;margin-bottom:6px;">
+            在 NVIDIA L4 (24GB) 上运行 Wan2.1-T2V-1.3B (Video)：显存、速度与租用底价
+          </h1>
+          <p class="section-sub">
+            Run Wan2.1-T2V-1.3B (Video) on NVIDIA L4 · HF 仓库：<a href="https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B" target="_blank" rel="noopener" style="color:var(--steel-blue);">Wan-AI/Wan2.1-T2V-1.3B</a> · 快照更新：<span class="mono">2026-11-29</span>
+          </p>
+        </div>
+        <span class="badge badge-live">单卡可运行 · 1× NVIDIA L4</span>
+      </div>
+
+      <div class="verdict-banner" style="margin-top:12px;">
+        <div>在默认推荐精度（<strong>FP16</strong>）下，<strong>Wan2.1-T2V-1.3B (Video)</strong> 总显存需求为 <strong>8.18 GB</strong>，单张 <strong>NVIDIA L4 (24GB)</strong> 即可直接装下（剩余约 15.8 GB 冗余缓冲），实测/估算单并发速度 <strong>13.07 tok/s</strong>，vLLM 高并发吞吐可达 <strong>18.3 tok/s</strong>。</div>
+        <div class="section-sub" style="margin-top:4px;">At FP16, Wan2.1-T2V-1.3B (Video) requires 8.18 GB VRAM and fits on a single 1× NVIDIA L4 (24 GB) at ~13.07 tok/s single-user (18.3 tok/s batched).</div>
+      </div>
+
+      <div class="tco-kpi-strip" style="margin-top:14px;">
+        <div class="stat-tile">
+          <span class="stat-tile-label">推荐配置最低总显存 (FP16)</span>
+          <span class="stat-tile-val">8.18 GB</span>
+          <span class="stat-tile-sub">1× NVIDIA L4 共 24 GB</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-tile-label">单并发生成速度 (Decode)</span>
+          <span class="stat-tile-val">13.07 tok/s</span>
+          <span class="stat-tile-sub">vLLM 高并发吞吐：18.3 tok/s</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-tile-label">海外云底价 (1× 卡合计)</span>
+          <span class="stat-tile-val">$0.23 /h</span>
+          <span class="stat-tile-sub">约 ¥1.54/h · 显存带宽 300 GB/s</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-tile-label">满载每百万 Token 成本</span>
+          <span class="stat-tile-val">$1.960</span>
+          <span class="stat-tile-sub">对照 API (硅基流动 SiliconFlow (Qwen3-32B / QwQ))：$0.279/1M</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Exact VRAM Breakdown -->
+    <section class="surface-box">
+      <div class="section-header">
+        <div>
+          <h2>1. 兼容性与精确显存拆解（基于真实 config.json）</h2>
+          <p class="section-sub">模型架构参数：<span class="mono">GQA/DiT: layers=30, kv_heads=12, head_dim=128</span> · 默认上下文 <span class="mono">32760</span> tokens · Batch=1</p>
+        </div>
+        <a href="../index.html#vram" class="btn-action btn-secondary btn-sm">自定义上下文 / Batch 测算 →</a>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>精度 / 任务模式</th>
+              <th>模型权重显存</th>
+              <th>KV Cache / 激活</th>
+              <th>CUDA &amp; 通信开销</th>
+              <th>合计所需显存</th>
+              <th>NVIDIA L4 (24GB) 适配结论</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>FP16 / BF16 全精度</strong> <span class="badge badge-catalog">推荐默认</span></td>
+              <td class="mono">3.35 GB</td>
+              <td class="mono">4.03 GB</td>
+              <td class="mono">0.80 GB</td>
+              <td class="mono"><strong>8.18 GB</strong></td>
+              <td><span class="badge badge-live">1× 单卡可跑</span></td>
+            </tr><tr>
+              <td><strong>FP8 / Q8_0 近无损</strong></td>
+              <td class="mono">2.00 GB</td>
+              <td class="mono">3.14 GB</td>
+              <td class="mono">0.80 GB</td>
+              <td class="mono"><strong>5.94 GB</strong></td>
+              <td><span class="badge badge-live">1× 单卡可跑</span></td>
+            </tr><tr>
+              <td><strong>Q4_K_M / AWQ 4-bit</strong></td>
+              <td class="mono">1.31 GB</td>
+              <td class="mono">2.22 GB</td>
+              <td class="mono">0.80 GB</td>
+              <td class="mono"><strong>4.32 GB</strong></td>
+              <td><span class="badge badge-live">1× 单卡可跑</span></td>
+            </tr><tr>
+              <td><strong>QLoRA 微调训练</strong></td>
+              <td class="mono">2.81 GB</td>
+              <td class="mono">4.88 GB</td>
+              <td class="mono">0.80 GB</td>
+              <td class="mono"><strong>8.48 GB</strong></td>
+              <td><span class="badge badge-live">1× 单卡可跑</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="section-sub" style="margin-top:10px;">
+        实测校验说明：官方实测 480p 5秒仅需 8.19 GB 显存（RTX 3090/4090/T4 均可流畅出视频）
+        （社区基准参考：Wan-AI/Wan2.1-T2V-1.3B official README (&#x27;requires only 8.19 GB VRAM&#x27;)）
+      </p>
+    </section>
+
+    <section class="surface-box"><h2>图像 / 视频成本</h2><p>不适用文本 Token 计费；需按图片、视频时长与实际工作流单独测量。</p></section><!-- Section 3: Live Cloud GPU Pricing Table -->
+    <section class="surface-box">
+      <div class="section-header">
+        <div>
+          <h2>3. NVIDIA L4 实时云平台比价表（按需 / Spot / 国内对照）</h2>
+          <p class="section-sub">已按运行该模型所需的 <strong>1× NVIDIA L4</strong> 自动折算合计每小时费用（1 USD = 6.675 CNY）。</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>显卡配置</th>
+              <th>云平台与福利</th>
+              <th>计费模式 &amp; 核验来源</th>
+              <th>国内可用支付方式</th>
+              <th>1× 卡合计每小时</th>
+              <th>核验日期</th>
+              <th>直达租用</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="">
+              <td>
+                <div class="gpu-title">NVIDIA L4</div>
+                <div class="gpu-meta">24 GB 总显存 · 实时 API 按卡拉取 7 个节点（已过滤可信度 ≥96% 及异常低价）</div>
+              </td>
+              <td>
+                <div><strong>Vast.ai 实时市场</strong></div>
+                <div class="gpu-meta" data-aff-bonus="vast"></div>
+              </td>
+              <td><span class="badge badge-warn">Spot / 社区底价</span> <span class="badge badge-live">实时 API</span></td>
+              <td><div class="payment-tags"><span class="badge badge-neutral">Visa/Mastercard</span><span class="badge badge-neutral">Crypto (BitPay/USDC)</span><span class="badge badge-neutral">Stripe</span></div></td>
+              <td class="mono"><span class="price-primary">$0.23/h</span><span class="price-sub">¥1.54/h</span></td>
+              <td class="mono" style="font-size:11.5px;">2026-11-29</td>
+              <td><a class="btn-action btn-primary btn-sm aff-link" data-provider="vast" data-ctx="seo_table" data-target="wan2.1-t2v-1.3b--l4-24g" data-base-url="https://vast.ai/pricing" href="https://vast.ai/pricing" target="_blank" rel="noopener sponsored">直达租用 / 领赠金 →</a></td>
+            </tr><tr class="">
+              <td>
+                <div class="gpu-title">NVIDIA L4</div>
+                <div class="gpu-meta">24 GB 总显存 · 官网核验：us-central1 g2-standard-4 Spot ($0.423/h)</div>
+              </td>
+              <td>
+                <div><strong>Google Cloud (g2-standard-4 Spot)</strong></div>
+                <div class="gpu-meta" data-aff-bonus="gcp"></div>
+              </td>
+              <td><span class="badge badge-warn">Spot / 社区底价</span> <span class="badge badge-catalog">官网核验目录</span></td>
+              <td><div class="payment-tags"><span class="badge badge-neutral">Visa/Mastercard (外币双币卡)</span><span class="badge badge-neutral">Google Cloud Billing</span></div></td>
+              <td class="mono"><span class="price-primary">$0.42/h</span><span class="price-sub">¥2.80/h</span></td>
+              <td class="mono" style="font-size:11.5px;">2026-11-29</td>
+              <td><a class="btn-action btn-primary btn-sm aff-link" data-provider="gcp" data-ctx="seo_table" data-target="wan2.1-t2v-1.3b--l4-24g" data-base-url="https://cloud.google.com/products/compute/pricing/accelerator-optimized" href="https://cloud.google.com/products/compute/pricing/accelerator-optimized" target="_blank" rel="noopener sponsored">直达租用 / 领赠金 →</a></td>
+            </tr><tr class="">
+              <td>
+                <div class="gpu-title">NVIDIA L4</div>
+                <div class="gpu-meta">24 GB 总显存 · RunPod GraphQL 实时接口 (Secure Cloud 企业机房独享)</div>
+              </td>
+              <td>
+                <div><strong>RunPod Secure Cloud</strong></div>
+                <div class="gpu-meta" data-aff-bonus="runpod"></div>
+              </td>
+              <td><span class="badge badge-catalog">On-Demand 按需</span> <span class="badge badge-live">实时 API</span></td>
+              <td><div class="payment-tags"><span class="badge badge-neutral">Visa/Mastercard</span><span class="badge badge-neutral">Crypto</span><span class="badge badge-neutral">Stripe</span></div></td>
+              <td class="mono"><span class="price-primary">$0.69/h</span><span class="price-sub">¥4.61/h</span></td>
+              <td class="mono" style="font-size:11.5px;">2026-11-29</td>
+              <td><a class="btn-action btn-primary btn-sm aff-link" data-provider="runpod" data-ctx="seo_table" data-target="wan2.1-t2v-1.3b--l4-24g" data-base-url="https://www.runpod.io/pricing" href="https://www.runpod.io/pricing" target="_blank" rel="noopener sponsored">直达租用 / 领赠金 →</a></td>
+            </tr><tr class="">
+              <td>
+                <div class="gpu-title">NVIDIA L4</div>
+                <div class="gpu-meta">24 GB 总显存 · 官网核验：us-central1 g2-standard-4 按需价 ($0.7068/h)</div>
+              </td>
+              <td>
+                <div><strong>Google Cloud (g2-standard-4 按需)</strong></div>
+                <div class="gpu-meta" data-aff-bonus="gcp"></div>
+              </td>
+              <td><span class="badge badge-catalog">On-Demand 按需</span> <span class="badge badge-catalog">官网核验目录</span></td>
+              <td><div class="payment-tags"><span class="badge badge-neutral">Visa/Mastercard (外币双币卡)</span><span class="badge badge-neutral">Google Cloud Billing</span></div></td>
+              <td class="mono"><span class="price-primary">$0.71/h</span><span class="price-sub">¥4.74/h</span></td>
+              <td class="mono" style="font-size:11.5px;">2026-11-29</td>
+              <td><a class="btn-action btn-primary btn-sm aff-link" data-provider="gcp" data-ctx="seo_table" data-target="wan2.1-t2v-1.3b--l4-24g" data-base-url="https://cloud.google.com/products/compute/pricing/accelerator-optimized" href="https://cloud.google.com/products/compute/pricing/accelerator-optimized" target="_blank" rel="noopener sponsored">直达租用 / 领赠金 →</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Recommended 1-Click Deployment Template -->
+    <section class="surface-box">
+      <div class="section-header">
+        <div>
+          <h2>4. 推荐部署模板（待核验）：Wan 2.1 视频生成工作站（开源最强文生视频 / 图生视频）</h2>
+          <p class="section-sub">推荐镜像：<span class="mono">yanwk/comfyui-boot:cu124-megapak</span> · 开放端口：<span class="mono">8188 (ComfyUI Video UI) / 8888 (JupyterLab)</span> · 最低磁盘 <span class="mono">160 GB</span></p>
+        </div>
+      </div>
+      <div class="template-cta-row" style="margin-bottom:12px;">
+        <a class="btn-action btn-primary aff-link" data-provider="vast" data-ctx="seo_tpl" data-target="wan-video" data-base-url="https://cloud.vast.ai/?template_id=8aef8f4bf23717087e3f744f7de30643&amp;ref_id=YOUR_VAST_ID" href="https://cloud.vast.ai/?template_id=8aef8f4bf23717087e3f744f7de30643&amp;ref_id=YOUR_VAST_ID" target="_blank" rel="noopener sponsored">🚀 在 Vast.ai 打开模板（待核验） →</a>
+        <a class="btn-action btn-steel aff-link" data-provider="runpod" data-ctx="seo_tpl" data-target="wan-video" data-base-url="https://runpod.io/console/deploy?template=758dsjwiqz&amp;ref=YOUR_RUNPOD_ID" href="https://runpod.io/console/deploy?template=758dsjwiqz&amp;ref=YOUR_RUNPOD_ID" target="_blank" rel="noopener sponsored">⚡ 在 RunPod 打开模板（待核验） →</a>
+        <a class="btn-action btn-secondary" href="../index.html#templates">查看全部 5 大部署模板</a>
+      </div>
+      <pre class="code-snippet">export HF_HUB_ENABLE_HF_TRANSFER=1
+# 拉取 ComfyUI 原生打包版 Wan 2.1 权重 (FP8 版约 14GB，24GB 显存 4090 可跑 480p)：
+huggingface-cli download Comfy-Org/Wan_2.1_ComfyUI_repackaged split_files/diffusion_models/wan2.1_i2v_480p_14B_fp8_e4m3fn.safetensors --local-dir /workspace/ComfyUI/models/diffusion_models
+huggingface-cli download Comfy-Org/Wan_2.1_ComfyUI_repackaged split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors --local-dir /workspace/ComfyUI/models/text_encoders
+huggingface-cli download Comfy-Org/Wan_2.1_ComfyUI_repackaged split_files/vae/wan_2.1_vae.safetensors --local-dir /workspace/ComfyUI/models/vae</pre>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:12px;">
+        <div class="tip-card">
+          <h3>快速启动步骤</h3>
+          <ol class="steps-list" style="margin-top:0;"><li>1. 选卡攻略：跑 Wan 2.1 14B FP8 480p 最低选 RTX 4090 (24GB)；要稳定跑 720p 满血 BF16 + 长视频强烈推荐 L40S (48GB) 或 RTX 5090 (32GB)。</li><li>2. 创建实例时，Container Disk 务必给足 ≥160 GB（14B 扩散权重 + UMT5 编码器 + CLIP Vision + 插帧超分模型总计约 60–90GB）。</li><li>3. RunPod 模板若使用 `template=758dsjwiqz`，记得在启动前把需要下载的模型环境变量开关设为 `true`，否则进入后模型列表为空。</li><li>4. 启动后等待模型自动拉取完毕（可在 Logs 查看进度），打开 8188 端口，从左侧 Workflow 菜单加载 `wan2.1_i2v` 或 `t2v` 预设图。</li></ol>
+        </div>
+        <div class="pitfall-box">
+          <strong>出海部署避坑提醒（磁盘 &amp; 计费）：</strong>
+          <ul><li>模型目录放错报错：Wan 2.1 的 `umt5_xxl` 必须放在 `models/text_encoders/`、`wan_2.1_vae` 放 `models/vae/`、`14B` 主权重放 `models/diffusion_models/`，放进 `checkpoints/` 会找不到文件。</li><li>720p 24GB 必爆显存：RTX 4090/3090 (24GB) 在生成 720p 81帧视频时极易在 VAE Decode 阶段 OOM，务必勾选 Tiled VAE Decode 或直接换 48GB L40S。</li><li>Volume Disk 贵且慢：RunPod 上临时跑视频直接调大 Container Disk（本地 NVMe，更便宜且更快），不要盲目挂载高价 Network Volume。</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Internal Linking Matrix -->
+    <section class="surface-box">
+      <div class="section-header">
+        <div>
+          <h2>5. 同模型其他显卡对比 &amp; 同显卡可跑其他模型</h2>
+          <p class="section-sub">继续横向比较不同显存档位或换用更轻量模型，所有计算基于同一套 config.json 引擎。</p>
+        </div>
+      </div>
+      <h3 style="font-size:14px;margin-bottom:8px;">用其他显卡跑 Wan2.1-T2V-1.3B (Video)：</h3>
+      <div class="seo-matrix-grid" style="margin-bottom:16px;"><a class="seo-link-item" href="wan2.1-t2v-1.3b--t4-16g.html"><strong>NVIDIA T4 (16GB)</strong><span>跑 Wan2.1-T2V-1.3B (Video) · 320 GB/s</span></a><a class="seo-link-item" href="wan2.1-t2v-1.3b--rtx-3090.html"><strong>NVIDIA RTX 3090 (24GB)</strong><span>跑 Wan2.1-T2V-1.3B (Video) · 936 GB/s</span></a><a class="seo-link-item" href="wan2.1-t2v-1.3b--rtx-4090.html"><strong>NVIDIA RTX 4090 (24GB)</strong><span>跑 Wan2.1-T2V-1.3B (Video) · 1008 GB/s</span></a><a class="seo-link-item" href="wan2.1-t2v-1.3b--rtx-5090.html"><strong>NVIDIA RTX 5090 (32GB)</strong><span>跑 Wan2.1-T2V-1.3B (Video) · 1792 GB/s</span></a><a class="seo-link-item" href="wan2.1-t2v-1.3b--a6000-48g.html"><strong>NVIDIA RTX A6000 (48GB)</strong><span>跑 Wan2.1-T2V-1.3B (Video) · 768 GB/s</span></a><a class="seo-link-item" href="wan2.1-t2v-1.3b--l40s-48g.html"><strong>NVIDIA L40S (48GB)</strong><span>跑 Wan2.1-T2V-1.3B (Video) · 864 GB/s</span></a><a class="seo-link-item" href="wan2.1-t2v-1.3b--a100-80g.html"><strong>NVIDIA A100 80GB (80GB)</strong><span>跑 Wan2.1-T2V-1.3B (Video) · 2039 GB/s</span></a><a class="seo-link-item" href="wan2.1-t2v-1.3b--h100-80g.html"><strong>NVIDIA H100 80GB (80GB)</strong><span>跑 Wan2.1-T2V-1.3B (Video) · 3350 GB/s</span></a><a class="seo-link-item" href="wan2.1-t2v-1.3b--h200-140g.html"><strong>NVIDIA H200 140GB (140GB)</strong><span>跑 Wan2.1-T2V-1.3B (Video) · 4800 GB/s</span></a></div>
+      <h3 style="font-size:14px;margin-bottom:8px;">在 NVIDIA L4 (24GB) 上运行其他热门模型：</h3>
+      <div class="seo-matrix-grid"><a class="seo-link-item" href="wan2.1-t2v-14b--l4-24g.html"><strong>Wan2.1-T2V-14B (Video)</strong><span>14.29B · 在 NVIDIA L4 上跑</span></a><a class="seo-link-item" href="deepseek-r1-671b--l4-24g.html"><strong>DeepSeek-R1 (671B MoE)</strong><span>671.0B · 在 NVIDIA L4 上跑</span></a><a class="seo-link-item" href="deepseek-v3-0324--l4-24g.html"><strong>DeepSeek-V3-0324 (671B MoE)</strong><span>671.0B · 在 NVIDIA L4 上跑</span></a><a class="seo-link-item" href="deepseek-r1-distill-qwen-32b--l4-24g.html"><strong>DeepSeek-R1-Distill-Qwen-32B</strong><span>32.76B · 在 NVIDIA L4 上跑</span></a><a class="seo-link-item" href="deepseek-r1-distill-qwen-14b--l4-24g.html"><strong>DeepSeek-R1-Distill-Qwen-14B</strong><span>14.77B · 在 NVIDIA L4 上跑</span></a><a class="seo-link-item" href="deepseek-r1-distill-qwen-7b--l4-24g.html"><strong>DeepSeek-R1-Distill-Qwen-7B</strong><span>7.62B · 在 NVIDIA L4 上跑</span></a><a class="seo-link-item" href="deepseek-r1-distill-llama-70b--l4-24g.html"><strong>DeepSeek-R1-Distill-Llama-70B</strong><span>70.55B · 在 NVIDIA L4 上跑</span></a><a class="seo-link-item" href="qwen3-235b-a22b--l4-24g.html"><strong>Qwen3-235B-A22B (MoE)</strong><span>235.09B · 在 NVIDIA L4 上跑</span></a><a class="seo-link-item" href="qwen3-32b--l4-24g.html"><strong>Qwen3-32B</strong><span>32.76B · 在 NVIDIA L4 上跑</span></a></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div style="max-width:740px;">
+        透明声明：本页对 Vast.ai、RunPod、DigitalOcean、Vultr 的部分直达链接包含合作伙伴推荐参数，不会增加你的租用价格，部分平台还可解锁 $5–$200 新人体验额度；AutoDL 与 Colab 无返佣，仅作诚实参考基准。
+      </div>
+      <div class="mono" style="display:flex;gap:14px;">
+        <a href="../index.html" style="color:var(--steel-blue);text-decoration:none;">主工作台</a>
+        <a href="./index.html" style="color:var(--steel-blue);text-decoration:none;">300+ 选卡目录</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../affiliate_config.js"></script>
+  <script>
+    (function () {
+      var affs = window.GPU_RADAR_AFFILIATES || {};
+      document.querySelectorAll("[data-aff-bonus]").forEach(function (el) {
+        var pk = el.getAttribute("data-aff-bonus");
+        if (affs[pk] && affs[pk].bonus_zh) {
+          el.textContent = affs[pk].bonus_zh;
+        }
+      });
+      document.querySelectorAll(".aff-link").forEach(function (a) {
+        var pk = a.getAttribute("data-provider");
+        var baseUrl = a.getAttribute("data-base-url") || a.getAttribute("href");
+        if (typeof window.buildAffiliateUrl === "function") {
+          a.href = window.buildAffiliateUrl(pk, baseUrl);
+        }
+        a.addEventListener("click", function () {
+          if (typeof window.trackOutboundClick === "function") {
+            window.trackOutboundClick(
+              pk,
+              a.getAttribute("data-ctx") || "seo",
+              a.getAttribute("data-target") || ""
+            );
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>在 NVIDIA RTX 5090 上运行 Llama-3.1-8B-Instruct：显存占用、tokens/s 速度与最低云端租用价 | GPU Radar</title>
+  <meta name="description" content="实测与 config.json 精确计算：Llama-3.1-8B-Instruct 在 NVIDIA RTX 5090 (32GB) 上 Q4_K_M 需 6.39GB 显存（建议 1× 卡），单并发 200.0 tok/s，云端底价 $0.51/h。" />
+  <link rel="canonical" href="https://hhhhh3478.github.io/gpu-radar/seo/llama-3.1-8b--rtx-5090.html" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../styles.css" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "headline": "在 NVIDIA RTX 5090 上运行 Llama-3.1-8B-Instruct：显存占用、tokens/s 速度与最低云端租用价 | GPU Radar", "description": "实测与 config.json 精确计算：Llama-3.1-8B-Instruct 在 NVIDIA RTX 5090 (32GB) 上 Q4_K_M 需 6.39GB 显存（建议 1× 卡），单并发 200.0 tok/s，云端底价 $0.51/h。", "dateModified": "2026-11-29", "mainEntityOfPage": "https://hhhhh3478.github.io/gpu-radar/seo/llama-3.1-8b--rtx-5090.html", "author": {"@type": "Organization", "name": "GPU Radar"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "一张 NVIDIA RTX 5090 (32GB) 能跑 Llama-3.1-8B-Instruct 吗？", "acceptedAnswer": {"@type": "Answer", "text": "在 Q4_K_M 精度下总显存需求为 6.39 GB，单张 NVIDIA RTX 5090 可直接运行。"}}, {"@type": "Question", "name": "在 NVIDIA RTX 5090 上跑 Llama-3.1-8B-Instruct 速度和每小时价格是多少？", "acceptedAnswer": {"@type": "Answer", "text": "单并发生成速度约 200.0 tokens/s，vLLM 批处理约 2850.0 tokens/s；当前云端 1× NVIDIA RTX 5090 最低时薪约 $0.51/h（约 ¥3.40/h）。"}}]}]}</script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-top">
+      <a href="../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">GR</span>
+        <div>
+          <span class="brand-name">GPU Radar <span class="badge badge-neutral">v3.0</span></span>
+          <span class="brand-tagline">← 返回主交互计算器与实时比价面板</span>
+        </div>
+      </a>
+      <div class="header-actions">
+        <a href="./index.html" class="btn-action btn-secondary btn-sm">300+ 选卡目录</a>
+        <a href="../index.html#vram" class="btn-action btn-secondary btn-sm">显存计算器</a>
+        <a href="../index.html#tco" class="btn-action btn-primary btn-sm">三方算账器 →</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-top:18px; padding-bottom:36px;">
+    <nav class="section-sub" style="margin-bottom:10px;">
+      <a href="../index.html" style="color:var(--steel-blue);text-decoration:none;">首页</a> /
+      <a href="./index.html" style="color:var(--steel-blue);text-decoration:none;">模型×显卡专题库</a> /
+      <span>Llama-3.1-8B-Instruct × NVIDIA RTX 5090</span>
+    </nav>
+
+    <section class="surface-box">
+      <div class="section-header" style="margin-bottom:8px;">
+        <div>
+          <h1 style="font-size:clamp(20px,2.4vw,26px);line-height:1.3;margin-bottom:6px;">
+            在 NVIDIA RTX 5090 (32GB) 上运行 Llama-3.1-8B-Instruct：显存、速度与租用底价
+          </h1>
+          <p class="section-sub">
+            Run Llama-3.1-8B-Instruct on NVIDIA RTX 5090 · HF 仓库：<a href="https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct" target="_blank" rel="noopener" style="color:var(--steel-blue);">meta-llama/Llama-3.1-8B-Instruct</a> · 快照更新：<span class="mono">2026-11-29</span>
+          </p>
+        </div>
+        <span class="badge badge-live">单卡可运行 · 1× NVIDIA RTX 5090</span>
+      </div>
+
+      <div class="verdict-banner" style="margin-top:12px;">
+        <div>在默认推荐精度（<strong>Q4_K_M</strong>）下，<strong>Llama-3.1-8B-Instruct</strong> 总显存需求为 <strong>6.39 GB</strong>，单张 <strong>NVIDIA RTX 5090 (32GB)</strong> 即可直接装下（剩余约 25.6 GB 冗余缓冲），实测/估算单并发速度 <strong>200.0 tok/s</strong>，vLLM 高并发吞吐可达 <strong>2850.0 tok/s</strong>。</div>
+        <div class="section-sub" style="margin-top:4px;">At Q4_K_M, Llama-3.1-8B-Instruct requires 6.39 GB VRAM and fits on a single 1× NVIDIA RTX 5090 (32 GB) at ~200.0 tok/s single-user (2850.0 tok/s batched).</div>
+      </div>
+
+      <div class="tco-kpi-strip" style="margin-top:14px;">
+        <div class="stat-tile">
+          <span class="stat-tile-label">推荐配置最低总显存 (Q4_K_M)</span>
+          <span class="stat-tile-val">6.39 GB</span>
+          <span class="stat-tile-sub">1× NVIDIA RTX 5090 共 32 GB</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-tile-label">单并发生成速度 (Decode)</span>
+          <span class="stat-tile-val">200.0 tok/s</span>
+          <span class="stat-tile-sub">vLLM 高并发吞吐：2850.0 tok/s</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-tile-label">海外云底价 (1× 卡合计)</span>
+          <span class="stat-tile-val">$0.51 /h</span>
+          <span class="stat-tile-sub">约 ¥3.40/h · 显存带宽 1792 GB/s</span>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-tile-label">满载每百万 Token 成本</span>
+          <span class="stat-tile-val">$0.038</span>
+          <span class="stat-tile-sub">对照 API (硅基流动 SiliconFlow (Qwen3-32B / QwQ))：$0.279/1M</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Exact VRAM Breakdown -->
+    <section class="surface-box">
+      <div class="section-header">
+        <div>
+          <h2>1. 兼容性与精确显存拆解（基于真实 config.json）</h2>
+          <p class="section-sub">模型架构参数：<span class="mono">GQA/DiT: layers=32, kv_heads=8, head_dim=128</span> · 默认上下文 <span class="mono">8192</span> tokens · Batch=1</p>
+        </div>
+        <a href="../index.html#vram" class="btn-action btn-secondary btn-sm">自定义上下文 / Batch 测算 →</a>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>精度 / 任务模式</th>
+              <th>模型权重显存</th>
+              <th>KV Cache / 激活</th>
+              <th>CUDA &amp; 通信开销</th>
+              <th>合计所需显存</th>
+              <th>NVIDIA RTX 5090 (32GB) 适配结论</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>FP16 / BF16 全精度</strong></td>
+              <td class="mono">16.06 GB</td>
+              <td class="mono">1.00 GB</td>
+              <td class="mono">0.89 GB</td>
+              <td class="mono"><strong>17.95 GB</strong></td>
+              <td><span class="badge badge-live">1× 单卡可跑</span></td>
+            </tr><tr>
+              <td><strong>FP8 / Q8_0 近无损</strong></td>
+              <td class="mono">8.43 GB</td>
+              <td class="mono">1.00 GB</td>
+              <td class="mono">0.89 GB</td>
+              <td class="mono"><strong>10.33 GB</strong></td>
+              <td><span class="badge badge-live">1× 单卡可跑</span></td>
+            </tr><tr>
+              <td><strong>Q4_K_M / AWQ 4-bit</strong> <span class="badge badge-catalog">推荐默认</span></td>
+              <td class="mono">4.50 GB</td>
+              <td class="mono">1.00 GB</td>
+              <td class="mono">0.89 GB</td>
+              <td class="mono"><strong>6.39 GB</strong></td>
+              <td><span class="badge badge-live">1× 单卡可跑</span></td>
+            </tr><tr>
+              <td><strong>QLoRA 微调训练</strong></td>
+              <td class="mono">4.50 GB</td>
+              <td class="mono">1.00 GB</td>
+              <td class="mono">3.09 GB</td>
+              <td class="mono"><strong>8.59 GB</strong></td>
+              <td><span class="badge badge-live">1× 单卡可跑</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="section-sub" style="margin-top:10px;">
+        实测校验说明：微调/LoRA 与高并发 Benchmark 常青树，16GB 卡即可跑 QLoRA 微调
+        （社区基准参考：lmstudio-community/Meta-Llama-3.1-8B-Instruct-GGUF (4.58 GiB) &amp; Koyeb / mlq.ai docs）
+      </p>
+    </section>
+
+    <!-- Section 2: Throughput & Token Economics -->
+    <section class="surface-box">
+      <div class="section-header">
+        <div>
+          <h2>2. 推理速度与每百万 Token 成本估算</h2>
+          <p class="section-sub">测算基准：LlamaPerf Community Local LLM &amp; Mac Studio Benchmarks（按 70% 输入 + 30% 输出、8h/天运行折算）</p>
+        </div>
+        <a href="../index.html#tco" class="btn-action btn-secondary btn-sm">打开租卡 vs API vs 买卡完整对比 →</a>
+      </div>
+      <div class="tco-cards" style="margin:0;">
+        <div class="tco-card">
+          <h3><span>单并发 vs vLLM 批处理</span><span class="badge badge-catalog">measured_benchmark</span></h3>
+          <div class="tco-metric-big">200.0 / 2850.0 tok/s</div>
+          <div class="tco-sub-rows">
+            <div>硬件规格：NVIDIA RTX 5090 · Blackwell · GDDR7</div>
+            <div>单卡显存带宽：<span class="mono">1792 GB/s</span> · FP16 <span class="mono">209.5 TFLOPS</span></div>
+            <div>估算备注：PresencAI / LlamaPerf RTX 5090 Q4 ~200 tok/s single stream</div>
+          </div>
+        </div>
+        <div class="tco-card winner">
+          <h3><span>租卡自建满载 Token 底价</span><span class="badge badge-live">私有部署</span></h3>
+          <div class="tco-metric-big">$0.038 / 1M Tokens</div>
+          <div class="tco-sub-rows">
+            <div>折合人民币：<span class="mono">¥0.25</span> / 百万 Token</div>
+            <div>混合有效吞吐：<span class="mono">3762.0 tok/s</span> (含 Prefill)</div>
+            <div>1× 卡日均 8 小时电/租成本：<span class="mono">$4.08/天</span></div>
+          </div>
+        </div>
+        <div class="tco-card">
+          <h3><span>盈亏平衡点 vs 官方 API</span><span class="badge badge-neutral">决策临界线</span></h3>
+          <div class="tco-metric-big">1,462 万 / 天</div>
+          <div class="tco-sub-rows">
+            <div>对照 API：硅基流动 SiliconFlow (Qwen3-32B / QwQ)</div>
+            <div>API 加权均价：<span class="mono">$0.279</span> / 1M Tokens</div>
+            <div>结论：日均低于 1,462 万 Token 且无隐私要求时，直接调 API 更省钱；仅当 API 单价高于租卡满载底价且产能足够时，超过临界点才可能节省成本；inf 表示不存在有限盈亏平衡点。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Live Cloud GPU Pricing Table -->
+    <section class="surface-box">
+      <div class="section-header">
+        <div>
+          <h2>3. NVIDIA RTX 5090 实时云平台比价表（按需 / Spot / 国内对照）</h2>
+          <p class="section-sub">已按运行该模型所需的 <strong>1× NVIDIA RTX 5090</strong> 自动折算合计每小时费用（1 USD = 6.675 CNY）。</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>显卡配置</th>
+              <th>云平台与福利</th>
+              <th>计费模式 &amp; 核验来源</th>
+              <th>国内可用支付方式</th>
+              <th>1× 卡合计每小时</th>
+              <th>核验日期</th>
+              <th>直达租用</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="row-ref-cn">
+              <td>
+                <div class="gpu-title">NVIDIA RTX 5090</div>
+                <div class="gpu-meta">32 GB 总显存 · 国内标尺无返佣：AutoDL 官网按量挂牌价 ¥2.78/h 折算</div>
+              </td>
+              <td>
+                <div><strong>AutoDL 国内参考基准 (¥2.78/h)</strong></div>
+                <div class="gpu-meta" data-aff-bonus="autodl"></div>
+              </td>
+              <td><span class="badge badge-catalog">On-Demand 按需</span> <span class="badge badge-neutral">国内参考 (无返佣)</span></td>
+              <td><div class="payment-tags"><span class="badge badge-neutral">Alipay (支付宝)</span><span class="badge badge-neutral">WeChat Pay (微信支付)</span></div></td>
+              <td class="mono"><span class="price-primary">$0.42/h</span><span class="price-sub">¥2.80/h</span></td>
+              <td class="mono" style="font-size:11.5px;">2026-11-29</td>
+              <td><a class="btn-action btn-secondary btn-sm aff-link" data-provider="autodl" data-ctx="seo_table" data-target="llama-3.1-8b--rtx-5090" data-base-url="https://www.autodl.com/" href="https://www.autodl.com/" target="_blank" rel="noopener sponsored">查看官网 (无返佣)</a></td>
+            </tr><tr class="">
+              <td>
+                <div class="gpu-title">NVIDIA RTX 5090</div>
+                <div class="gpu-meta">32 GB 总显存 · 实时 API 按卡拉取 45 个节点（已过滤可信度 ≥96% 及异常低价）</div>
+              </td>
+              <td>
+                <div><strong>Vast.ai 实时市场</strong></div>
+                <div class="gpu-meta" data-aff-bonus="vast"></div>
+              </td>
+              <td><span class="badge badge-warn">Spot / 社区底价</span> <span class="badge badge-live">实时 API</span></td>
+              <td><div class="payment-tags"><span class="badge badge-neutral">Visa/Mastercard</span><span class="badge badge-neutral">Crypto (BitPay/USDC)</span><span class="badge badge-neutral">Stripe</span></div></td>
+              <td class="mono"><span class="price-primary">$0.51/h</span><span class="price-sub">¥3.40/h</span></td>
+              <td class="mono" style="font-size:11.5px;">2026-11-29</td>
+              <td><a class="btn-action btn-primary btn-sm aff-link" data-provider="vast" data-ctx="seo_table" data-target="llama-3.1-8b--rtx-5090" data-base-url="https://vast.ai/pricing" href="https://vast.ai/pricing" target="_blank" rel="noopener sponsored">直达租用 / 领赠金 →</a></td>
+            </tr><tr class="">
+              <td>
+                <div class="gpu-title">NVIDIA RTX 5090</div>
+                <div class="gpu-meta">32 GB 总显存 · RunPod GraphQL 实时接口 (Community Cloud 社区算力)</div>
+              </td>
+              <td>
+                <div><strong>RunPod Community Cloud</strong></div>
+                <div class="gpu-meta" data-aff-bonus="runpod"></div>
+              </td>
+              <td><span class="badge badge-warn">Spot / 社区底价</span> <span class="badge badge-live">实时 API</span></td>
+              <td><div class="payment-tags"><span class="badge badge-neutral">Visa/Mastercard</span><span class="badge badge-neutral">Crypto</span><span class="badge badge-neutral">Stripe</span></div></td>
+              <td class="mono"><span class="price-primary">$0.69/h</span><span class="price-sub">¥4.61/h</span></td>
+              <td class="mono" style="font-size:11.5px;">2026-11-29</td>
+              <td><a class="btn-action btn-primary btn-sm aff-link" data-provider="runpod" data-ctx="seo_table" data-target="llama-3.1-8b--rtx-5090" data-base-url="https://www.runpod.io/pricing" href="https://www.runpod.io/pricing" target="_blank" rel="noopener sponsored">直达租用 / 领赠金 →</a></td>
+            </tr><tr class="">
+              <td>
+                <div class="gpu-title">NVIDIA RTX 5090</div>
+                <div class="gpu-meta">32 GB 总显存 · RunPod GraphQL 实时接口 (Secure Cloud 企业机房独享)</div>
+              </td>
+              <td>
+                <div><strong>RunPod Secure Cloud</strong></div>
+                <div class="gpu-meta" data-aff-bonus="runpod"></div>
+              </td>
+              <td><span class="badge badge-catalog">On-Demand 按需</span> <span class="badge badge-live">实时 API</span></td>
+              <td><div class="payment-tags"><span class="badge badge-neutral">Visa/Mastercard</span><span class="badge badge-neutral">Crypto</span><span class="badge badge-neutral">Stripe</span></div></td>
+              <td class="mono"><span class="price-primary">$1.39/h</span><span class="price-sub">¥9.28/h</span></td>
+              <td class="mono" style="font-size:11.5px;">2026-11-29</td>
+              <td><a class="btn-action btn-primary btn-sm aff-link" data-provider="runpod" data-ctx="seo_table" data-target="llama-3.1-8b--rtx-5090" data-base-url="https://www.runpod.io/pricing" href="https://www.runpod.io/pricing" target="_blank" rel="noopener sponsored">直达租用 / 领赠金 →</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Recommended 1-Click Deployment Template -->
+    <section class="surface-box">
+      <div class="section-header">
+        <div>
+          <h2>4. 推荐部署模板（待核验）：Unsloth + JupyterLab（2倍速、省 70% 显存微调 Qwen/Llama）</h2>
+          <p class="section-sub">推荐镜像：<span class="mono">unsloth/unsloth:latest</span> · 开放端口：<span class="mono">8888 (JupyterLab / Unsloth Studio) / 8000 (Unsloth Studio API) / 22 (SSH)</span> · 最低磁盘 <span class="mono">100 GB</span></p>
+        </div>
+      </div>
+      <div class="template-cta-row" style="margin-bottom:12px;">
+        <a class="btn-action btn-primary aff-link" data-provider="vast" data-ctx="seo_tpl" data-target="unsloth-finetune" data-base-url="https://cloud.vast.ai/?template_id=1d77da4218e4f86b1d2d0fe755d9b953&amp;ref_id=YOUR_VAST_ID" href="https://cloud.vast.ai/?template_id=1d77da4218e4f86b1d2d0fe755d9b953&amp;ref_id=YOUR_VAST_ID" target="_blank" rel="noopener sponsored">🚀 在 Vast.ai 打开模板（待核验） →</a>
+        <a class="btn-action btn-steel aff-link" data-provider="runpod" data-ctx="seo_tpl" data-target="unsloth-finetune" data-base-url="https://runpod.io/console/deploy?template=runpod-torch-v240&amp;ref=YOUR_RUNPOD_ID" href="https://runpod.io/console/deploy?template=runpod-torch-v240&amp;ref=YOUR_RUNPOD_ID" target="_blank" rel="noopener sponsored">⚡ 在 RunPod 打开模板（待核验） →</a>
+        <a class="btn-action btn-secondary" href="../index.html#templates">查看全部 5 大部署模板</a>
+      </div>
+      <pre class="code-snippet"># 若底座是通用 PyTorch 镜像，一行补装 Unsloth 最新版：
+pip install --no-deps bitsandbytes accelerate xformers==0.0.29.post3 peft trl triton cut_cross_entropy unsloth_zoo
+pip install sentencepiece protobuf datasets huggingface_hub hf_transfer unsloth
+# 校验 CUDA 与 Unsloth 环境：
+python -c &quot;import torch, unsloth; print(torch.cuda.get_device_name(0), unsloth.__version__)&quot;</pre>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:12px;">
+        <div class="tip-card">
+          <h3>快速启动步骤</h3>
+          <ol class="steps-list" style="margin-top:0;"><li>1. 选卡参考：微调 7B–14B 模型用 RTX 4090 (24GB) 绰绰有余；微调 32B QLoRA 推荐 L40S/A6000 (48GB) 或 RTX 5090 (32GB)；GRPO 强化学习或全参微调选 A100/H100 (80GB)。</li><li>2. 部署时优先选择支持 PyTorch 2.4+ / CUDA 12.4+ 的主机，磁盘务必设为 ≥100 GB（预留基础模型 + LoRA Checkpoint + GGUF 导出空间）。</li><li>3. 打开 8888 端口进入 JupyterLab 或 Unsloth Studio，在自带 `unsloth-notebooks` 目录选择对应 Qwen3 / Llama-3.3 / DeepSeek-R1 微调脚本。</li><li>4. 上传你的 JSONL / ShareGPT 格式数据集，按需求修改 `max_seq_length`（建议 2048–4096）与 `lora_rank`（常用 16 或 32）。</li></ol>
+        </div>
+        <div class="pitfall-box">
+          <strong>出海部署避坑提醒（磁盘 &amp; 计费）：</strong>
+          <ul><li>抢占式 Spot 卡断电血亏：微调超过 1 小时千万别用低价可抢占（Interruptible/Spot）实例！一旦被出价更高者挤掉，未保存的 Checkpoint 全丢，训练请选 On-Demand/Secure Cloud 并开启 `save_steps=100`。</li><li>CUDA/xFormers 版本冲突：自己 `pip install unsloth` 时经常因镜像自带旧版 PyTorch 报错，直接拉官方 `unsloth/unsloth:latest` 镜像可省下 2–3 小时排错。</li><li>导出 GGUF 内存不足（RAM OOM）：微调只看显存，但合并并量化导出 32B GGUF 需要 ≥64GB 系统内存（CPU RAM），租卡时顺眼看一眼机器的 System RAM 规格！</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Internal Linking Matrix -->
+    <section class="surface-box">
+      <div class="section-header">
+        <div>
+          <h2>5. 同模型其他显卡对比 &amp; 同显卡可跑其他模型</h2>
+          <p class="section-sub">继续横向比较不同显存档位或换用更轻量模型，所有计算基于同一套 config.json 引擎。</p>
+        </div>
+      </div>
+      <h3 style="font-size:14px;margin-bottom:8px;">用其他显卡跑 Llama-3.1-8B-Instruct：</h3>
+      <div class="seo-matrix-grid" style="margin-bottom:16px;"><a class="seo-link-item" href="llama-3.1-8b--t4-16g.html"><strong>NVIDIA T4 (16GB)</strong><span>跑 Llama-3.1-8B-Instruct · 320 GB/s</span></a><a class="seo-link-item" href="llama-3.1-8b--l4-24g.html"><strong>NVIDIA L4 (24GB)</strong><span>跑 Llama-3.1-8B-Instruct · 300 GB/s</span></a><a class="seo-link-item" href="llama-3.1-8b--rtx-3090.html"><strong>NVIDIA RTX 3090 (24GB)</strong><span>跑 Llama-3.1-8B-Instruct · 936 GB/s</span></a><a class="seo-link-item" href="llama-3.1-8b--rtx-4090.html"><strong>NVIDIA RTX 4090 (24GB)</strong><span>跑 Llama-3.1-8B-Instruct · 1008 GB/s</span></a><a class="seo-link-item" href="llama-3.1-8b--a6000-48g.html"><strong>NVIDIA RTX A6000 (48GB)</strong><span>跑 Llama-3.1-8B-Instruct · 768 GB/s</span></a><a class="seo-link-item" href="llama-3.1-8b--l40s-48g.html"><strong>NVIDIA L40S (48GB)</strong><span>跑 Llama-3.1-8B-Instruct · 864 GB/s</span></a><a class="seo-link-item" href="llama-3.1-8b--a100-80g.html"><strong>NVIDIA A100 80GB (80GB)</strong><span>跑 Llama-3.1-8B-Instruct · 2039 GB/s</span></a><a class="seo-link-item" href="llama-3.1-8b--h100-80g.html"><strong>NVIDIA H100 80GB (80GB)</strong><span>跑 Llama-3.1-8B-Instruct · 3350 GB/s</span></a><a class="seo-link-item" href="llama-3.1-8b--h200-140g.html"><strong>NVIDIA H200 140GB (140GB)</strong><span>跑 Llama-3.1-8B-Instruct · 4800 GB/s</span></a></div>
+      <h3 style="font-size:14px;margin-bottom:8px;">在 NVIDIA RTX 5090 (32GB) 上运行其他热门模型：</h3>
+      <div class="seo-matrix-grid"><a class="seo-link-item" href="llama-3.3-70b--rtx-5090.html"><strong>Llama-3.3-70B-Instruct</strong><span>70.55B · 在 NVIDIA RTX 5090 上跑</span></a><a class="seo-link-item" href="llama-3.1-405b--rtx-5090.html"><strong>Llama-3.1-405B-Instruct</strong><span>405.85B · 在 NVIDIA RTX 5090 上跑</span></a><a class="seo-link-item" href="llama-4-scout-17b-16e--rtx-5090.html"><strong>Llama-4-Scout-17B-16E</strong><span>108.64B · 在 NVIDIA RTX 5090 上跑</span></a><a class="seo-link-item" href="deepseek-r1-671b--rtx-5090.html"><strong>DeepSeek-R1 (671B MoE)</strong><span>671.0B · 在 NVIDIA RTX 5090 上跑</span></a><a class="seo-link-item" href="deepseek-v3-0324--rtx-5090.html"><strong>DeepSeek-V3-0324 (671B MoE)</strong><span>671.0B · 在 NVIDIA RTX 5090 上跑</span></a><a class="seo-link-item" href="deepseek-r1-distill-qwen-32b--rtx-5090.html"><strong>DeepSeek-R1-Distill-Qwen-32B</strong><span>32.76B · 在 NVIDIA RTX 5090 上跑</span></a><a class="seo-link-item" href="deepseek-r1-distill-qwen-14b--rtx-5090.html"><strong>DeepSeek-R1-Distill-Qwen-14B</strong><span>14.77B · 在 NVIDIA RTX 5090 上跑</span></a><a class="seo-link-item" href="deepseek-r1-distill-qwen-7b--rtx-5090.html"><strong>DeepSeek-R1-Distill-Qwen-7B</strong><span>7.62B · 在 NVIDIA RTX 5090 上跑</span></a><a class="seo-link-item" href="deepseek-r1-distill-llama-70b--rtx-5090.html"><strong>DeepSeek-R1-Distill-Llama-70B</strong><span>70.55B · 在 NVIDIA RTX 5090 上跑</span></a></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div style="max-width:740px;">
+        透明声明：本页对 Vast.ai、RunPod、DigitalOcean、Vultr 的部分直达链接包含合作伙伴推荐参数，不会增加你的租用价格，部分平台还可解锁 $5–$200 新人体验额度；AutoDL 与 Colab 无返佣，仅作诚实参考基准。
+      </div>
+      <div class="mono" style="display:flex;gap:14px;">
+        <a href="../index.html" style="color:var(--steel-blue);text-decoration:none;">主工作台</a>
+        <a href="./index.html" style="color:var(--steel-blue);text-decoration:none;">300+ 选卡目录</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../affiliate_config.js"></script>
+  <script>
+    (function () {
+      var affs = window.GPU_RADAR_AFFILIATES || {};
+      document.querySelectorAll("[data-aff-bonus]").forEach(function (el) {
+        var pk = el.getAttribute("data-aff-bonus");
+        if (affs[pk] && affs[pk].bonus_zh) {
+          el.textContent = affs[pk].bonus_zh;
+        }
+      });
+      document.querySelectorAll(".aff-link").forEach(function (a) {
+        var pk = a.getAttribute("data-provider");
+        var baseUrl = a.getAttribute("data-base-url") || a.getAttribute("href");
+        if (typeof window.buildAffiliateUrl === "function") {
+          a.href = window.buildAffiliateUrl(pk, baseUrl);
+        }
+        a.addEventListener("click", function () {
+          if (typeof window.trackOutboundClick === "function") {
+            window.trackOutboundClick(
+              pk,
+              a.getAttribute("data-ctx") || "seo",
+              a.getAttribute("data-target") || ""
+            );
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

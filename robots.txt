@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hhhhh3478.github.io/gpu-radar/sitemap.xml
